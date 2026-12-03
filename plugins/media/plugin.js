@@ -1,5 +1,5 @@
 /**
- * TinyMCE version 8.11.0 (2026-11-25)
+ * TinyMCE version 8.11.1 (2026-12-03)
  */
 
 (function () {
@@ -38,6 +38,13 @@
     const isArray = isType('array');
     const isNullable = (a) => a === null || a === undefined;
     const isNonNullable = (a) => !isNullable(a);
+
+    const constant = (value) => {
+        return () => {
+            return value;
+        };
+    };
+    const never = constant(false);
 
     /**
      * The `Optional` type represents a value (of any type) that potentially does
@@ -302,6 +309,21 @@
             f(x, i);
         }
     };
+    const findUntil = (xs, pred, until) => {
+        for (let i = 0, len = xs.length; i < len; i++) {
+            const x = xs[i];
+            if (pred(x, i)) {
+                return Optional.some(x);
+            }
+            else if (until(x, i)) {
+                break;
+            }
+        }
+        return Optional.none();
+    };
+    const find = (xs, pred) => {
+        return findUntil(xs, pred, never);
+    };
     const flatten = (xs) => {
         // Note, this is possible because push supports multiple arguments:
         // http://jsperf.com/concat-push/6
@@ -406,6 +428,9 @@
     const hasAltSource = option('media_alt_source');
     const hasPoster = option('media_poster');
     const hasDimensions = option('media_dimensions');
+    const shouldSandboxIframes = option('sandbox_iframes');
+    const getSandboxIframesExclusions = option('sandbox_iframes_exclusions');
+    const shouldConvertUnsafeEmbeds = option('convert_unsafe_embeds');
 
     var global$5 = tinymce.util.Tools.resolve('tinymce.util.Tools');
 
@@ -494,6 +519,14 @@
         allow_conditional_comments: true,
         ...settings
     }, schema);
+    // TINYMCE-15349: Content that the plugin parses again for the editor gets the same iframe sandboxing
+    // and embed conversion as content parsed by the editor itself.
+    const EditorParser = (editor, settings = {}) => Parser(editor.schema, {
+        sandbox_iframes: shouldSandboxIframes(editor),
+        sandbox_iframes_exclusions: getSandboxIframesExclusions(editor),
+        convert_unsafe_embeds: shouldConvertUnsafeEmbeds(editor),
+        ...settings
+    });
 
     const DOM = global$4.DOM;
     const addPx = (value) => /^[0-9.]+$/.test(value) ? (value + 'px') : value;
@@ -1158,7 +1191,7 @@
         });
     };
     const appendNodeContent = (editor, nodeName, previewNode, html) => {
-        const newNode = Parser(editor.schema).parse(html, { context: nodeName });
+        const newNode = EditorParser(editor).parse(html, { context: nodeName });
         while (newNode.firstChild) {
             previewNode.append(newNode.firstChild);
         }
@@ -1287,7 +1320,7 @@
         const getEditorOption = editor.options.get;
         const sanitize = getEditorOption('xss_sanitization');
         const validate = shouldFilterHtml(editor);
-        return Parser(editor.schema, { sanitize, validate }).parse(html);
+        return EditorParser(editor, { sanitize, validate }).parse(html);
     };
 
     let nonNonScriptingDocument;
@@ -1297,6 +1330,11 @@
         }
         nonNonScriptingDocument = new DOMParser().parseFromString('', 'text/html');
         return nonNonScriptingDocument;
+    };
+    // TINYMCE-15349: An object or embed is replaced with another element by the parser when convert_unsafe_embeds is enabled
+    const findConvertedEmbed = (editor, realElmName, fragment) => {
+        const isConverted = (realElmName === 'object' || realElmName === 'embed') && shouldConvertUnsafeEmbeds(editor);
+        return isConverted ? find(fragment.children(), (child) => child.type === 1).getOrUndefined() : undefined;
     };
     const buildMediaElement = (editor, node) => {
         const doc = createNonScriptingDocument();
@@ -1349,7 +1387,7 @@
             element.innerHTML = '\u00a0';
         }
         const fragment = parseAndSanitize(editor, element.outerHTML);
-        const newElement = fragment.getAll(realElmName)[0];
+        const newElement = fragment.getAll(realElmName)[0] ?? findConvertedEmbed(editor, realElmName, fragment);
         if (isNonNullable(newElement)) {
             if (!isString(innerHtml)) {
                 newElement.empty();
