@@ -1,5 +1,5 @@
 /**
- * TinyMCE version 8.11.1 (2026-12-03)
+ * TinyMCE version 8.12.0 (2026-12-16)
  */
 
 (function () {
@@ -7,12 +7,23 @@
 
     var global$1 = tinymce.util.Tools.resolve('tinymce.PluginManager');
 
+    const getListCommand = (listName) => listName === 'UL' ? 'InsertUnorderedList' : 'InsertOrderedList';
     const applyListFormat = (editor, listName, styleValue) => {
-        const cmd = listName === 'UL' ? 'InsertUnorderedList' : 'InsertOrderedList';
+        const cmd = getListCommand(listName);
         editor.execCommand(cmd, false, styleValue === false ? null : { 'list-style-type': styleValue });
     };
+    // Used by the single style controls: removes rather than applies if a list of the same type is selected
+    const toggleListFormat = (editor, listName, styleValue) => {
+        const cmd = getListCommand(listName);
+        if (editor.queryCommandState(cmd) || styleValue === '') {
+            editor.execCommand(cmd);
+        }
+        else {
+            applyListFormat(editor, listName, styleValue);
+        }
+    };
 
-    const register$2 = (editor) => {
+    const register$3 = (editor) => {
         editor.addCommand('ApplyUnorderedListStyle', (ui, value) => {
             applyListFormat(editor, 'UL', value['list-style-type']);
         });
@@ -22,23 +33,31 @@
     };
 
     const option = (name) => (editor) => editor.options.get(name);
-    const register$1 = (editor) => {
+    const register$2 = (editor) => {
         const registerOption = editor.options.register;
         registerOption('advlist_number_styles', {
             processor: 'string[]',
-            default: 'default,lower-alpha,lower-greek,lower-roman,upper-alpha,upper-roman'.split(',')
+            default: 'default,lower-alpha,lower-greek,lower-roman,upper-alpha,upper-roman'.split(','),
+            tags: ['lists', 'content']
         });
         registerOption('advlist_bullet_styles', {
             processor: 'string[]',
-            default: 'default,disc,circle,square'.split(',')
+            default: 'default,disc,circle,square'.split(','),
+            tags: ['lists', 'content']
         });
     };
     const getNumberStyles = option('advlist_number_styles');
     const getBulletStyles = option('advlist_bullet_styles');
 
+    var global = tinymce.util.Tools.resolve('tinymce.util.Tools');
+
     /* eslint-disable @typescript-eslint/no-wrapper-object-types */
     const isNullable = (a) => a === null || a === undefined;
     const isNonNullable = (a) => !isNullable(a);
+
+    const tripleEquals = (a, b) => {
+        return a === b;
+    };
 
     /**
      * The `Optional` type represents a value (of any type) that potentially does
@@ -296,6 +315,17 @@
     const nativeIndexOf = Array.prototype.indexOf;
     const rawIndexOf = (ts, t) => nativeIndexOf.call(ts, t);
     const contains = (xs, x) => rawIndexOf(xs, x) > -1;
+    const map = (xs, f) => {
+        // pre-allocating array size when it's guaranteed to be known
+        // http://jsperf.com/push-allocated-vs-dynamic/22
+        const len = xs.length;
+        const r = new Array(len);
+        for (let i = 0; i < len; i++) {
+            const x = xs[i];
+            r[i] = f(x, i);
+        }
+        return r;
+    };
     const findUntil = (xs, pred, until) => {
         for (let i = 0, len = xs.length; i < len; i++) {
             const x = xs[i];
@@ -309,35 +339,16 @@
         return Optional.none();
     };
 
-    // There are many variations of Object iteration that are faster than the 'for-in' style:
-    // http://jsperf.com/object-keys-iteration/107
-    //
-    // Use the native keys if it is available (IE9+), otherwise fall back to manually filtering
-    const keys = Object.keys;
-    const each = (obj, f) => {
-        const props = keys(obj);
-        for (let k = 0, len = props.length; k < len; k++) {
-            const i = props[k];
-            const x = obj[i];
-            f(x, i);
-        }
+    const hasOwnProperty = Object.hasOwnProperty;
+    const get = (obj, key) => {
+        return has(obj, key) ? Optional.from(obj[key]) : Optional.none();
     };
-    const map = (obj, f) => {
-        return tupleMap(obj, (x, i) => ({
-            k: i,
-            v: f(x, i)
-        }));
-    };
-    const tupleMap = (obj, f) => {
-        const r = {};
-        each(obj, (x, i) => {
-            const tuple = f(x, i);
-            r[tuple.k] = tuple.v;
-        });
-        return r;
-    };
+    const has = (obj, key) => hasOwnProperty.call(obj, key);
 
-    var global = tinymce.util.Tools.resolve('tinymce.util.Tools');
+    /**
+     * **Is** the value stored inside this Optional object equal to `rhs`?
+     */
+    const is = (lhs, rhs, comparator = tripleEquals) => lhs.exists((left) => comparator(left, rhs));
 
     const isCustomList = (list) => /\btox\-/.test(list.className);
     const isChildOfBody = (editor, elm) => {
@@ -381,13 +392,31 @@
         return () => editor.off('NodeChange', nodeChangeHandler);
     };
 
-    // <ListStyles>
+    // Must be symmetric: each alias is listed in both directions.
+    const listStyleTypeAliases = {
+        'lower-latin': 'lower-alpha',
+        'upper-latin': 'upper-alpha',
+        'lower-alpha': 'lower-latin',
+        'upper-alpha': 'upper-latin'
+    };
     const styleValueToText = (styleValue) => {
         return styleValue.replace(/\-/g, ' ').replace(/\b\w/g, (chr) => {
             return chr.toUpperCase();
         });
     };
     const normalizeStyleValue = (styleValue) => isNullable(styleValue) || styleValue === 'default' ? '' : styleValue;
+    const getStyleIconName = (nodeName, styleValue) => {
+        const iconStyle = nodeName === "OL" /* ListType.OrderedList */ ? 'num' : 'bull';
+        const iconName = styleValue === 'decimal' ? 'default' : styleValue;
+        return 'list-' + iconStyle + '-' + iconName;
+    };
+    // Tells whether the (normalized) style value matches the selected list style. The value also matches when it is an
+    // alias of the selected style (e.g. `lower-alpha` for a selected `lower-latin`), unless the configured styles contain
+    // the selected style themselves, so that only one item is selected.
+    const isStyleSelected = (styles, selectedStyle, value) => value === selectedStyle || (is(get(listStyleTypeAliases, selectedStyle), value) && !contains(styles, selectedStyle));
+    // Returns a predicate telling whether the (normalized) style value matches the list style of the selection.
+    const makeStyleSelectedPredicate = (editor, styles) => (value) => getSelectedStyleType(editor).exists((selectedStyle) => isStyleSelected(styles, selectedStyle, value));
+
     const makeSetupHandler = (editor, nodeName) => (api) => {
         const updateButtonState = (editor, parents) => {
             const element = editor.selection.getStart(true);
@@ -398,13 +427,7 @@
         return setNodeChangeHandler(editor, nodeChangeHandler);
     };
     const addSplitButton = (editor, id, tooltip, cmd, nodeName, styles) => {
-        const listStyleTypeAliases = {
-            'lower-latin': 'lower-alpha',
-            'upper-latin': 'upper-alpha',
-            'lower-alpha': 'lower-latin',
-            'upper-alpha': 'upper-latin'
-        };
-        const stylesContainsAliasMap = map(listStyleTypeAliases, (alias) => contains(styles, alias));
+        const isStyleSelected = makeStyleSelectedPredicate(editor, styles);
         editor.ui.registry.addSplitButton(id, {
             tooltip,
             chevronTooltip: tooltip,
@@ -413,15 +436,11 @@
             columns: nodeName === "OL" /* ListType.OrderedList */ ? 3 : 4,
             fetch: (callback) => {
                 const items = global.map(styles, (styleValue) => {
-                    const iconStyle = nodeName === "OL" /* ListType.OrderedList */ ? 'num' : 'bull';
-                    const iconName = styleValue === 'decimal' ? 'default' : styleValue;
-                    const itemValue = normalizeStyleValue(styleValue);
-                    const displayText = styleValueToText(styleValue);
                     return {
                         type: 'choiceitem',
-                        value: itemValue,
-                        icon: 'list-' + iconStyle + '-' + iconName,
-                        text: displayText
+                        value: normalizeStyleValue(styleValue),
+                        icon: getStyleIconName(nodeName, styleValue),
+                        text: styleValueToText(styleValue)
                     };
                 });
                 callback(items);
@@ -430,43 +449,104 @@
             onItemAction: (_splitButtonApi, value) => {
                 applyListFormat(editor, nodeName, value);
             },
-            select: (value) => {
-                const listStyleType = getSelectedStyleType(editor);
-                return listStyleType.exists((listStyle) => value === listStyle || (listStyleTypeAliases[listStyle] === value && !stylesContainsAliasMap[value]));
-            },
+            select: isStyleSelected,
             onSetup: makeSetupHandler(editor, nodeName)
         });
     };
-    const addButton = (editor, id, tooltip, cmd, nodeName, styleValue) => {
+    const addButton = (editor, id, tooltip, nodeName, styleValue) => {
         editor.ui.registry.addToggleButton(id, {
             active: false,
             tooltip,
             icon: nodeName === "OL" /* ListType.OrderedList */ ? 'ordered-list' : 'unordered-list',
             onSetup: makeSetupHandler(editor, nodeName),
             // Need to make sure the button removes rather than applies if a list of the same type is selected
-            onAction: () => editor.queryCommandState(cmd) || styleValue === '' ? editor.execCommand(cmd) : applyListFormat(editor, nodeName, styleValue)
+            onAction: () => toggleListFormat(editor, nodeName, styleValue)
         });
     };
-    const addControl = (editor, id, tooltip, cmd, nodeName, styles) => {
+    const addControl$1 = (editor, id, tooltip, cmd, nodeName, styles) => {
         if (styles.length > 1) {
             addSplitButton(editor, id, tooltip, cmd, nodeName, styles);
         }
         else {
-            addButton(editor, id, tooltip, cmd, nodeName, normalizeStyleValue(styles[0]));
+            addButton(editor, id, tooltip, nodeName, normalizeStyleValue(styles[0]));
+        }
+    };
+    const register$1 = (editor) => {
+        addControl$1(editor, 'numlist', 'Numbered list', 'InsertOrderedList', "OL" /* ListType.OrderedList */, getNumberStyles(editor));
+        addControl$1(editor, 'bullist', 'Bullet list', 'InsertUnorderedList', "UL" /* ListType.UnorderedList */, getBulletStyles(editor));
+    };
+
+    // Same check as the toolbar buttons in Buttons.ts
+    const isEnabled = (editor) => !isWithinNonEditableList(editor, editor.selection.getStart(true));
+    const isInSelectedList = (editor, nodeName) => inList(editor, editor.dom.getParents(editor.selection.getNode()), nodeName);
+    const setupEnabledHandler = (editor) => (api) => setNodeChangeHandler(editor, () => api.setEnabled(isEnabled(editor)));
+    const setupToggleHandler = (editor, isActive) => (api) => setNodeChangeHandler(editor, (e) => {
+        api.setActive(isActive(e.parents));
+        api.setEnabled(isEnabled(editor));
+    });
+    // A grid of the list styles at their real size, the same as the menu of the toolbar split button in Buttons.ts
+    const getSubmenuItems = (editor, nodeName, styles) => {
+        const isStyleSelected = makeStyleSelectedPredicate(editor, styles);
+        const isActive = (value) => isInSelectedList(editor, nodeName) && isStyleSelected(value);
+        const items = map(styles, (styleValue) => ({
+            type: 'choiceitem',
+            value: normalizeStyleValue(styleValue),
+            icon: getStyleIconName(nodeName, styleValue),
+            text: styleValueToText(styleValue)
+        }));
+        return [{
+                type: 'fancymenuitem',
+                fancytype: 'choicegrid',
+                initData: {
+                    columns: nodeName === "OL" /* ListType.OrderedList */ ? 3 : 4,
+                    items
+                },
+                select: isActive,
+                onAction: ({ value }) => {
+                    // Clicking the style of the selected list removes the list, the same as clicking an active toolbar button
+                    if (isActive(value)) {
+                        editor.execCommand(getListCommand(nodeName));
+                    }
+                    else {
+                        applyListFormat(editor, nodeName, value);
+                    }
+                }
+            }];
+    };
+    const addControl = (editor, id, text, nodeName, styles) => {
+        const icon = nodeName === "OL" /* ListType.OrderedList */ ? 'ordered-list' : 'unordered-list';
+        // Mirrors Buttons.ts: a single style (or none) gets a plain toggle instead of a list of styles
+        if (styles.length > 1) {
+            editor.ui.registry.addNestedMenuItem(id, {
+                text,
+                icon,
+                getSubmenuItems: () => getSubmenuItems(editor, nodeName, styles),
+                onSetup: setupEnabledHandler(editor)
+            });
+        }
+        else {
+            const styleValue = normalizeStyleValue(styles[0]);
+            editor.ui.registry.addToggleMenuItem(id, {
+                text,
+                icon,
+                onAction: () => toggleListFormat(editor, nodeName, styleValue),
+                onSetup: setupToggleHandler(editor, (parents) => inList(editor, parents, nodeName))
+            });
         }
     };
     const register = (editor) => {
-        addControl(editor, 'numlist', 'Numbered list', 'InsertOrderedList', "OL" /* ListType.OrderedList */, getNumberStyles(editor));
-        addControl(editor, 'bullist', 'Bullet list', 'InsertUnorderedList', "UL" /* ListType.UnorderedList */, getBulletStyles(editor));
+        addControl(editor, 'numlist', 'Numbered list', "OL" /* ListType.OrderedList */, getNumberStyles(editor));
+        addControl(editor, 'bullist', 'Bullet list', "UL" /* ListType.UnorderedList */, getBulletStyles(editor));
     };
 
     const PLUGIN_CODE = 'advlist';
     var Plugin = () => {
         global$1.add(PLUGIN_CODE, (editor) => {
             if (editor.hasPlugin('lists')) {
-                register$1(editor);
-                register(editor);
                 register$2(editor);
+                register$1(editor);
+                register$3(editor);
+                register(editor);
             }
             else {
                 // eslint-disable-next-line no-console

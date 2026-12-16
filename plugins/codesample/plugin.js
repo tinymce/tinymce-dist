@@ -1,5 +1,5 @@
 /**
- * TinyMCE version 8.11.1 (2026-12-03)
+ * TinyMCE version 8.12.0 (2026-12-16)
  */
 
 (function () {

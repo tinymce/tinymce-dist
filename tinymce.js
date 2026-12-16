@@ -1,5 +1,5 @@
 /**
- * TinyMCE version 8.11.1 (2026-12-03)
+ * TinyMCE version 8.12.0 (2026-12-16)
  */
 
 (function () {
@@ -2628,7 +2628,7 @@
         if (isSupported(dom)) {
             for (let i = 0; i < dom.style.length; i++) {
                 const ruleName = dom.style.item(i);
-                css[ruleName] = dom.style[ruleName];
+                css[ruleName] = dom.style.getPropertyValue(ruleName);
             }
         }
         return css;
@@ -6247,8 +6247,10 @@
             set$5(elm, name, value);
         }
     };
+    // Custom property names are case sensitive, so they are never camel cased
+    const isCustomProperty = (name) => startsWith(name, '--');
     // Convert camel cased names back to hyphenated names
-    const camelCaseToHyphens = (name) => name.replace(/[A-Z]/g, (v) => '-' + v.toLowerCase());
+    const camelCaseToHyphens = (name) => isCustomProperty(name) ? name : name.replace(/[A-Z]/g, (v) => '-' + v.toLowerCase());
     const findNodeIndex = (node, normalized) => {
         let idx = 0;
         if (node) {
@@ -6473,6 +6475,9 @@
             }
             if (computed) {
                 return get$8(SugarElement.fromDom($elm), camelCaseToHyphens(name));
+            }
+            else if (isCustomProperty(name)) {
+                return $elm.style.getPropertyValue(name);
             }
             else {
                 // Camelcase it, if needed
@@ -10842,6 +10847,7 @@
                     return { valid: false, message: 'Must be a number' };
                 }
             },
+            tags: ['lists', 'content']
         });
     };
     const getIframeAttrs = option('iframe_attrs');
@@ -28313,6 +28319,19 @@
         };
     };
 
+    const isDeleteKey = (e) => e.keyCode === VK.BACKSPACE || e.keyCode === VK.DELETE;
+    // Ctrl, Meta and Alt (including Ctrl+Alt/AltGr) all change what a delete removes on some platform
+    const isModifiedDelete = (e) => isDeleteKey(e) && (e.ctrlKey || e.metaKey || e.altKey);
+    // IME composition keys report keyCode 229 ("Process")
+    const isImeProcessKey = (e) => e.keyCode === 229;
+    // Named keys such as Escape, Tab, F-keys and Dead have a multi-character key value.
+    // Enter and the delete keys keep their own handling.
+    const isNamedNonEditingKey = (e) => isString(e.key) && e.key.length !== 1 && e.key !== 'Enter' && !isDeleteKey(e);
+    // Keys that don't type a character. They can still start a typing state, so IME text
+    // gets a level, but they never switch the run kind.
+    const isNonPrintingKey = (e) => isImeProcessKey(e) || isNamedNonEditingKey(e);
+    const nbspPattern = new RegExp(`&nbsp;|${nbsp}`, 'g');
+    const getContentIgnoringNbsp = (level) => (level.type === 'fragmented' ? level.fragments.join('') : level.content).replace(nbspPattern, ' ');
     // Avoid adding non-typing undo levels for commands that could cause duplicate undo levels to be created
     // or do not alter the editor content or selection in any way
     const shouldIgnoreCommand = (cmd) => {
@@ -28327,9 +28346,43 @@
     };
     const registerEvents = (editor, undoManager, locks) => {
         const isFirstTypedCharacter = Cell(false);
+        const typingRun = Cell('insert');
         const addNonTypingUndoLevel = (e) => {
             setTyping(undoManager, false, locks);
             undoManager.add({}, e);
+        };
+        // A modified delete leaves an empty format caret, and removing it on the next keydown or mouseup rewrites the
+        // whitespace around it (for example "one&nbsp; three" to "one &nbsp;three"). That isn't an edit, so a key
+        // that only sees that change adds no undo level, otherwise undoing it would appear to do nothing.
+        const isOnlyNbspChange = () => !undoManager.hasRedo() && last$2(undoManager.data).exists((lastLevel) => {
+            const level = createFromEditor(editor);
+            return !isEq$1(editor.readonly, lastLevel, level) && getContentIgnoringNbsp(lastLevel) === getContentIgnoringNbsp(level);
+        });
+        const addKeyUndoLevel = (e) => {
+            if (isOnlyNbspChange()) {
+                setTyping(undoManager, false, locks);
+            }
+            else {
+                addNonTypingUndoLevel(e);
+            }
+        };
+        const getTypingRun = (e) => {
+            if (!isDeleteKey(e)) {
+                return 'insert';
+            }
+            else if (isModifiedDelete(e)) {
+                return 'modified';
+            }
+            else {
+                return editor.selection.isCollapsed() ? 'delete' : 'selection';
+            }
+        };
+        // setTyping is a no-op while the undo manager is locked, so the run kind may not apply then
+        const startTyping = (run) => {
+            undoManager.beforeChange();
+            setTyping(undoManager, true, locks);
+            typingRun.set(run);
+            isFirstTypedCharacter.set(true);
         };
         // Add initial undo level when the editor is initialized
         editor.on('init', () => {
@@ -28363,11 +28416,12 @@
                 return;
             }
             const isMeta = Env.os.isMacOS() && e.key === 'Meta';
-            if ((keyCode >= 33 && keyCode <= 36) || (keyCode >= 37 && keyCode <= 40) || keyCode === 45 || e.ctrlKey || isMeta) {
-                addNonTypingUndoLevel();
+            // Alt only ends the level for a delete, so Alt-typed characters still group into one level
+            if ((keyCode >= 33 && keyCode <= 36) || (keyCode >= 37 && keyCode <= 40) || keyCode === 45 || e.ctrlKey || isMeta || isModifiedDelete(e)) {
+                addKeyUndoLevel();
                 editor.nodeChanged();
             }
-            if (keyCode === 46 || keyCode === 8) {
+            else if (isDeleteKey(e)) {
                 editor.nodeChanged();
             }
             // Fire a TypingUndo event on the first character entered
@@ -28394,18 +28448,27 @@
                 }
                 return;
             }
+            const isModifierKey = (keyCode >= 16 && keyCode <= 20) || keyCode === 224 || keyCode === 91;
             // If key isn't Ctrl+Alt/AltGr
             const modKey = (e.ctrlKey && !e.altKey) || e.metaKey;
-            if ((keyCode < 16 || keyCode > 20) && keyCode !== 224 && keyCode !== 91 && !undoManager.typing && !modKey) {
-                undoManager.beforeChange();
-                setTyping(undoManager, true, locks);
-                undoManager.add({}, e);
-                isFirstTypedCharacter.set(true);
+            if (isModifierKey || (modKey && !isDeleteKey(e))) {
                 return;
             }
-            const hasMetaOrCtrlModifier = Env.os.isMacOS() ? e.metaKey : e.ctrlKey && !e.altKey;
-            if (hasMetaOrCtrlModifier && (e.key === 'Backspace' || e.key === 'Delete')) {
-                undoManager.beforeChange();
+            const run = getTypingRun(e);
+            // Selection and modifier deletes are standalone levels
+            const isStandalone = run === 'selection' || run === 'modified';
+            if (!undoManager.typing) {
+                const isUnchanged = isOnlyNbspChange();
+                startTyping(run);
+                if (!isUnchanged) {
+                    undoManager.add({}, e);
+                }
+            }
+            else if (!e.repeat && !isNonPrintingKey(e) && (run !== typingRun.get() || isStandalone)) {
+                // Switching between typing and deleting, or a standalone delete. A held key (repeat) keeps the run
+                // it started in, so holding Backspace over a selection stays one level even once the selection is gone.
+                addNonTypingUndoLevel(e);
+                startTyping(run);
             }
         });
         editor.on('mousedown', (e) => {
@@ -31815,11 +31878,23 @@
         });
     };
 
+    const base64Marker = 'mce:protected-base64 ';
+    const legacyMarker = 'mce:protected ';
+    const encode = (str) => window.btoa(foldl(new window.TextEncoder().encode(str), (acc, charCode) => acc + String.fromCharCode(charCode), ''));
+    const decodeBase64 = (str) => {
+        try {
+            const bytes = Uint8Array.from(window.atob(str), (char) => char.charCodeAt(0));
+            return Optional.some(new window.TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes));
+        }
+        catch {
+            return Optional.none();
+        }
+    };
     const setupInputFiltering = (editor, protect) => {
         editor.on('BeforeSetContent', (e) => {
             each$e(protect, (pattern) => {
                 e.content = e.content.replace(pattern, (str) => {
-                    return '<!--mce:protected ' + escape(str) + '-->';
+                    return '<!--' + base64Marker + encode(str) + '-->';
                 });
             });
         });
@@ -31830,21 +31905,22 @@
             while (i--) {
                 const node = nodes[i];
                 const value = node.value;
-                if (value?.indexOf('mce:protected ') === 0) {
-                    const protectedHtml = unescape(value).substr(14);
-                    const valid = exists(protect, (pattern) => {
+                if (value?.startsWith(base64Marker) || value?.startsWith(legacyMarker)) {
+                    const decoded = value.startsWith(base64Marker)
+                        ? decodeBase64(value.slice(base64Marker.length))
+                        : Optional.some(window.unescape(value.slice(legacyMarker.length)));
+                    const validHtml = decoded.filter((protectedHtml) => exists(protect, (pattern) => {
                         const matches = protectedHtml.match(pattern);
                         return matches !== null && matches[0].length === protectedHtml.length;
-                    });
-                    if (valid) {
+                    }));
+                    validHtml.fold(() => {
+                        node.remove();
+                    }, (protectedHtml) => {
                         node.name = '#text';
                         node.type = 3;
                         node.raw = true;
                         node.value = protectedHtml;
-                    }
-                    else {
-                        node.remove();
-                    }
+                    });
                 }
             }
         });
@@ -32069,7 +32145,60 @@
                 .map((details) => moveUp(editor, details, summary))).getOr(false);
         }
     };
-    const moveV$2 = (editor, forward) => move$2(editor, forward);
+    // A real trailing <br> does not start a new line, so a caret before it is still on the last line of the scope
+    const isAtLastLineIgnoringTrailingBr = (scope, pos) => getPositionsUntilNextLine(scope, pos).breakAt.forall((breakPos) => {
+        const br = breakPos.getNode(false);
+        return isBr$7(br) && nextPosition(scope, CaretPosition.after(br)).isNone();
+    });
+    // A closed details only shows its summary, and the first line of a details is the first line of its summary
+    const getSummary = (details) => Optional.from(details.firstElementChild).filter(isSummary$1);
+    const getLastVisibleBlock = (details) => {
+        const lastChild = details.lastElementChild;
+        if (!details.open) {
+            return getSummary(details);
+        }
+        else if (isDetails(lastChild)) {
+            return getLastVisibleBlock(lastChild);
+        }
+        else {
+            return Optional.from(lastChild).filter(isHTMLElement);
+        }
+    };
+    const isOpenDetails = (node) => isDetails(node) && node.open;
+    const moveToClosestPosition = (editor, pos, positions) => findClosestHorizontalPosition(positions, pos)
+        .filter((target) => editor.dom.isEditable(target.container()))
+        .map((target) => {
+        moveToRange(editor, target.toRange());
+        return true;
+    })
+        .getOr(false);
+    // Gecko skips the body of an open details when moving down from its summary
+    const moveDownFirefox = (editor, node, pos) => Optional.from(editor.dom.getParent(node, 'summary'))
+        .filter((summary) => isOpenDetails(summary.parentNode) && isAtLastLineIgnoringTrailingBr(summary, pos))
+        .bind((summary) => Optional.from(summary.nextElementSibling))
+        .filter(isHTMLElement)
+        .filter((next) => !isTable$2(next))
+        .bind((next) => isDetails(next) ? getSummary(next) : Optional.some(next))
+        .map((target) => moveToClosestPosition(editor, pos, getFirstLinePositions(target)))
+        .getOr(false);
+    // Gecko skips the body of an open details, or the summary of a closed one, when moving up into it from the block after it
+    const moveUpFirefox = (editor, node, pos) => {
+        const root = editor.getBody();
+        return Optional.from(editor.dom.getParent(node, editor.dom.isBlock, root))
+            .filter((block) => block !== root && isAtFirstLine(block, pos))
+            .map((block) => isSummary$1(block) && isDetails(block.parentNode) ? block.parentNode : block)
+            .map((anchor) => anchor.previousSibling)
+            .filter(isDetails)
+            .bind(getLastVisibleBlock)
+            .map((target) => moveToClosestPosition(editor, pos, getLastLinePositions(target)))
+            .getOr(false);
+    };
+    // A plain arrow over a range moves from the selection focus (the extended end), so move from there as the browser does
+    const moveFirefox = (editor, forward) => Optional.from(editor.selection.getSel())
+        .bind((sel) => Optional.from(sel.focusNode).map((focusNode) => ({ focusNode, pos: CaretPosition(focusNode, sel.focusOffset) })))
+        .map(({ focusNode, pos }) => forward ? moveDownFirefox(editor, focusNode, pos) : moveUpFirefox(editor, focusNode, pos))
+        .getOr(false);
+    const moveV$2 = (editor, forward) => move$2(editor, forward) || (Env.browser.isFirefox() && moveFirefox(editor, forward));
 
     const baseKeyPattern = {
         shiftKey: false,
@@ -40179,7 +40308,8 @@
     };
 
     // List of commands that are considered safe even if the editor has no selection when the iframe is hidden in Firefox. See TINY-9210 for details.
-    const selectionSafeCommands = ['toggleview'];
+    // TINYMCE-15237: investigate whether the Firefox isHidden guard is still needed now that native command queries are gone.
+    const selectionSafeCommands = ['toggleview', 'togglesidebar'];
     const isSelectionSafeCommand = (command) => contains$2(selectionSafeCommands, command.toLowerCase());
     class EditorCommands {
         editor;
@@ -40923,6 +41053,20 @@
         }
         return undefined;
     };
+    const processTags = (name, tags) => {
+        if (isUndefined(tags)) {
+            return [];
+        }
+        else if (isArrayOf(tags, isString)) {
+            return unique$1(tags);
+        }
+        else {
+            // eslint-disable-next-line no-console
+            console.error(`Invalid tags passed for the "${name}" option. The tags must be a string[].`);
+            return [];
+        }
+    };
+    const hasMatchingTag = (tags, filterTags) => exists(tags, (tag) => isUndefined(filterTags) || contains$2(filterTags, tag));
     const create$4 = (editor, initialOptions, rawInitialOptions = initialOptions) => {
         const registry = {};
         const values = {};
@@ -40946,7 +41090,8 @@
             registry[name] = {
                 ...spec,
                 default: defaultValue,
-                processor
+                processor,
+                tags: processTags(name, spec.tags)
             };
             // Setup the initial values
             const initValue = get$b(values, name).orThunk(() => get$b(initialOptions, name));
@@ -40982,6 +41127,10 @@
             return registered;
         };
         const isSet = (name) => has$2(values, name);
+        const getTaggedOptions = (filter = {}) => {
+            const taggedSpecs = filter$4(registry, (spec) => hasMatchingTag(spec.tags ?? [], filter.tags));
+            return mapToArray(taggedSpecs, (spec, name) => ({ name, value: get(name), tags: [...spec.tags ?? []] }));
+        };
         const debug = () => {
             try {
                 // eslint-disable-next-line no-console
@@ -41009,6 +41158,7 @@
             set,
             unset,
             isSet,
+            getTaggedOptions,
             debug,
         };
     };
@@ -42596,14 +42746,14 @@
          * @property minorVersion
          * @type String
          */
-        minorVersion: '11.1',
+        minorVersion: '12.0',
         /**
          * Release date of TinyMCE build.
          *
          * @property releaseDate
          * @type String
          */
-        releaseDate: '2026-12-03',
+        releaseDate: '2026-12-16',
         /**
          * Collection of language pack data.
          *

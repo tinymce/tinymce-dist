@@ -1,5 +1,5 @@
 /**
- * TinyMCE version 8.11.1 (2026-12-03)
+ * TinyMCE version 8.12.0 (2026-12-16)
  */
 
 (function () {
@@ -470,6 +470,13 @@
         return parentBlock.getOr(editor.getBody());
     };
     const isListHost = (schema, node) => !isListNode(node) && !isListItemNode(node) && exists(listNames, (listName) => schema.isValidChild(node.nodeName, listName));
+    const setupToggleHandler = (editor, listName) => (api) => {
+        const toggleHandler = (e) => {
+            api.setActive(inList(e.parents, listName));
+            api.setEnabled(!isWithinNonEditableList(editor, e.element) && editor.selection.isEditable());
+        };
+        return setNodeChangeHandler(editor, toggleHandler);
+    };
 
     const open = (editor) => {
         // Find the current list and skip opening if the selection isn't in an ordered list
@@ -532,14 +539,6 @@
         });
     };
 
-    const setupToggleButtonHandler = (editor, listName) => (api) => {
-        const toggleButtonHandler = (e) => {
-            api.setActive(inList(e.parents, listName));
-            api.setEnabled(!isWithinNonEditableList(editor, e.element) && editor.selection.isEditable());
-        };
-        api.setEnabled(editor.selection.isEditable());
-        return setNodeChangeHandler(editor, toggleButtonHandler);
-    };
     const register$1 = (editor) => {
         const exec = (command) => () => editor.execCommand(command);
         if (!editor.hasPlugin('advlist')) {
@@ -548,14 +547,14 @@
                 active: false,
                 tooltip: 'Numbered list',
                 onAction: exec('InsertOrderedList'),
-                onSetup: setupToggleButtonHandler(editor, 'OL')
+                onSetup: setupToggleHandler(editor, 'OL')
             });
             editor.ui.registry.addToggleButton('bullist', {
                 icon: 'unordered-list',
                 active: false,
                 tooltip: 'Bullet list',
                 onAction: exec('InsertUnorderedList'),
-                onSetup: setupToggleButtonHandler(editor, 'UL')
+                onSetup: setupToggleHandler(editor, 'UL')
             });
         }
     };
@@ -578,6 +577,21 @@
                 return isOlNode(parentList) ? ['listprops'] : [];
             }
         });
+        if (!editor.hasPlugin('advlist')) {
+            const exec = (command) => () => editor.execCommand(command);
+            editor.ui.registry.addToggleMenuItem('numlist', {
+                text: 'Numbered list',
+                icon: 'ordered-list',
+                onAction: exec('InsertOrderedList'),
+                onSetup: setupToggleHandler(editor, 'OL')
+            });
+            editor.ui.registry.addToggleMenuItem('bullist', {
+                text: 'Bullet list',
+                icon: 'unordered-list',
+                onAction: exec('InsertUnorderedList'),
+                onSetup: setupToggleHandler(editor, 'UL')
+            });
+        }
     };
 
     const PLUGIN_CODE = 'lists';

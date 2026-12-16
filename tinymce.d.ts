@@ -756,11 +756,13 @@ interface SelectBoxSpec extends FormComponentWithLabelSpec {
     enabled?: boolean;
     context?: string;
 }
+type SizeInputRatio = number | (() => number | undefined);
 interface SizeInputSpec extends FormComponentWithLabelSpec {
     type: 'sizeinput';
     constrain?: boolean;
     enabled?: boolean;
     context?: string;
+    ratio?: SizeInputRatio;
 }
 interface SliderSpec extends FormComponentSpec {
     type: 'slider';
@@ -906,6 +908,9 @@ interface FancyActionArgsMap {
     imageselect: {
         value: string;
     };
+    choicegrid: {
+        value: string;
+    };
 }
 interface BaseFancyMenuItemSpec<T extends keyof FancyActionArgsMap> {
     type: 'fancymenuitem';
@@ -934,7 +939,15 @@ interface ImageSelectMenuItemSpec extends BaseFancyMenuItemSpec<'imageselect'> {
         items: (ImageMenuItemSpec | ResetImageItemSpec)[];
     };
 }
-type FancyMenuItemSpec = InsertTableMenuItemSpec | ColorSwatchMenuItemSpec | ImageSelectMenuItemSpec;
+interface ChoiceGridMenuItemSpec extends BaseFancyMenuItemSpec<'choicegrid'> {
+    fancytype: 'choicegrid';
+    select?: (value: string) => boolean;
+    initData: {
+        columns: number;
+        items: ChoiceMenuItemSpec[];
+    };
+}
+type FancyMenuItemSpec = InsertTableMenuItemSpec | ColorSwatchMenuItemSpec | ImageSelectMenuItemSpec | ChoiceGridMenuItemSpec;
 interface MenuItemSpec extends CommonMenuItemSpec {
     type?: 'menuitem';
     icon?: string;
@@ -1872,6 +1885,8 @@ interface EditorEventMap extends Omit<NativeEventMap, 'blur' | 'focus'> {
     ObjectResizeStart: ObjectResizeEvent;
     SidebarResizeStart: {};
     SidebarResized: SidebarResizedEvent;
+    SidebarDragStart: {};
+    SidebarDragEnd: {};
     SwitchMode: SwitchModeEvent;
     ScrollWindow: Event;
     ResizeWindow: UIEvent;
@@ -1932,6 +1947,9 @@ interface EditorEventMap extends Omit<NativeEventMap, 'blur' | 'focus'> {
     AutocompleterStart: AutocompleterEventArgs;
     AutocompleterUpdate: AutocompleterEventArgs;
     AutocompleterEnd: {};
+    StoreDraft: {};
+    RestoreDraft: {};
+    RemoveDraft: {};
     PastePlainTextToggle: PastePlainTextToggleEvent;
     PastePreProcess: PastePreProcessEvent;
     PastePostProcess: PastePostProcessEvent;
@@ -2074,6 +2092,7 @@ interface ToolbarGroup {
 }
 type ToolbarMode = 'floating' | 'sliding' | 'scrolling' | 'wrap';
 type ToolbarLocation = 'top' | 'bottom' | 'auto';
+type SidebarType = 'floating' | 'static';
 type CrossOrigin = (url: string, resourceType: 'script' | 'stylesheet') => 'anonymous' | 'use-credentials' | undefined;
 interface BaseEditorOptions {
     a11y_advanced_options?: boolean;
@@ -2243,6 +2262,7 @@ interface BaseEditorOptions {
     selector?: string;
     setup?: SetupCallback;
     sidebar_show?: string;
+    sidebar_type?: SidebarType;
     sidebar_width?: number;
     sidebar_min_width?: number;
     sidebar_max_width?: number;
@@ -2383,6 +2403,7 @@ interface EditorOptions extends NormalizedEditorOptions {
     removed_menuitems: string;
     sandbox_iframes: boolean;
     sandbox_iframes_exclusions: string[];
+    sidebar_type: SidebarType;
     sidebar_width: number;
     sidebar_min_width: number;
     sidebar_max_width: number;
@@ -2826,6 +2847,7 @@ interface BaseOptionSpec {
     immutable?: boolean;
     deprecated?: boolean;
     docsUrl?: string;
+    tags?: string[];
 }
 interface BuiltInOptionSpec<K extends BuiltInOptionType> extends BaseOptionSpec {
     processor: K;
@@ -2838,6 +2860,14 @@ interface SimpleOptionSpec<T> extends BaseOptionSpec {
 interface OptionSpec<T, U> extends BaseOptionSpec {
     processor: Processor<U>;
     default?: T;
+}
+interface TaggedOption {
+    readonly name: string;
+    readonly value: unknown;
+    readonly tags: string[];
+}
+interface TaggedOptionsFilter {
+    readonly tags?: string[];
 }
 interface Options {
     register: {
@@ -2854,6 +2884,7 @@ interface Options {
     set: <K extends string, T>(name: K, value: K extends keyof NormalizedEditorOptions ? NormalizedEditorOptions[K] : T) => boolean;
     unset: (name: string) => boolean;
     isSet: (name: string) => boolean;
+    getTaggedOptions: (filter?: TaggedOptionsFilter) => TaggedOption[];
     debug: () => void;
 }
 interface UploadResult$1 {
@@ -3458,4 +3489,4 @@ interface TinyMCE extends EditorManager {
 }
 declare const tinymce: TinyMCE;
 export { AddOnManager, Annotator, AstNode, BookmarkManager, ControlSelection, DOMUtils, Delay, DomParser, DomSerializer, DomTreeWalker, Editor, EditorCommands, EditorManager, EditorObservable, EditorSelection, Entities, Env, EventDispatcher, EventUtils, EventTypes_d as Events, FakeClipboard, FocusManager, Format_d as Formats, Formatter, HtmlSerializer, I18n, IconManager, ModelManager, NotificationManager, Observable, PluginManager, RangeUtils, Rect, Resource, Schema, ScriptLoader, Shortcuts, StyleSheetLoader, Styles, TextPatterns_d as TextPatterns, TextSeeker, ThemeManager, Tools, URI, Ui_d as Ui, VK, WindowManager, Writer, tinymce as default };
-export type { BlobInfo, Bookmark, DomParserSettings, DomSerializerSettings, EditorEvent, EditorModeApi, EditorOptions, ExpectedUser, GeomRect, HtmlSerializerSettings, Model, NotificationApi, NotificationSpec, Plugin, RawEditorOptions, SchemaSettings, Theme, TinyMCE, UndoManager, User, WriterSettings };
+export type { BlobInfo, Bookmark, DomParserSettings, DomSerializerSettings, EditorEvent, EditorModeApi, EditorOptions, ExpectedUser, GeomRect, HtmlSerializerSettings, Model, NotificationApi, NotificationSpec, Plugin, RawEditorOptions, SchemaSettings, TaggedOption, TaggedOptionsFilter, Theme, TinyMCE, UndoManager, User, WriterSettings };

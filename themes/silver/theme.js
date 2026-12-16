@@ -1,5 +1,5 @@
 /**
- * TinyMCE version 8.11.1 (2026-12-03)
+ * TinyMCE version 8.12.0 (2026-12-16)
  */
 
 (function () {
@@ -2305,7 +2305,7 @@
         if (isSupported(dom)) {
             for (let i = 0; i < dom.style.length; i++) {
                 const ruleName = dom.style.item(i);
-                css[ruleName] = dom.style[ruleName];
+                css[ruleName] = dom.style.getPropertyValue(ruleName);
             }
         }
         return css;
@@ -2594,7 +2594,7 @@
         const result = find$5(scope.dom.childNodes, pred);
         return result.map(SugarElement.fromDom);
     };
-    const descendant$1 = (scope, predicate) => {
+    const descendant$2 = (scope, predicate) => {
         const descend = (node) => {
             // tslint:disable-next-line:prefer-for-of
             for (let i = 0; i < node.childNodes.length; i++) {
@@ -2617,7 +2617,7 @@
     const ancestor$1 = (scope, selector, isRoot) => ancestor$2(scope, (e) => is(e, selector), isRoot);
     const sibling = (scope, selector) => sibling$1(scope, (e) => is(e, selector));
     const child = (scope, selector) => child$1(scope, (e) => is(e, selector));
-    const descendant = (scope, selector) => one(selector, scope);
+    const descendant$1 = (scope, selector) => one(selector, scope);
     // Returns Some(closest ancestor element (sugared)) matching 'selector' up to isRoot, or None() otherwise
     const closest$3 = (scope, selector, isRoot) => {
         const is$1 = (element, selector) => is(element, selector);
@@ -2732,6 +2732,7 @@
 
     const closest$2 = (scope, predicate, isRoot) => closest$4(scope, predicate, isRoot).isSome();
 
+    const descendant = (scope, selector) => descendant$1(scope, selector).isSome();
     const closest$1 = (scope, selector, isRoot) => closest$3(scope, selector, isRoot).isSome();
 
     const ensureIsRoot = (isRoot) => isFunction(isRoot) ? isRoot : never;
@@ -5059,12 +5060,12 @@
         });
     };
     const isHighlighted = (component, hConfig, hState, queryTarget) => has(queryTarget.element, hConfig.highlightClass);
-    const getHighlighted = (component, hConfig, _hState) => descendant(component.element, '.' + hConfig.highlightClass).bind((e) => component.getSystem().getByDom(e).toOptional());
+    const getHighlighted = (component, hConfig, _hState) => descendant$1(component.element, '.' + hConfig.highlightClass).bind((e) => component.getSystem().getByDom(e).toOptional());
     const getByIndex = (component, hConfig, hState, index) => {
         const items = descendants(component.element, '.' + hConfig.itemClass);
         return Optional.from(items[index]).fold(() => Result.error(new Error('No element found with index ' + index)), component.getSystem().getByDom);
     };
-    const getFirst = (component, hConfig, _hState) => descendant(component.element, '.' + hConfig.itemClass).bind((e) => component.getSystem().getByDom(e).toOptional());
+    const getFirst = (component, hConfig, _hState) => descendant$1(component.element, '.' + hConfig.itemClass).bind((e) => component.getSystem().getByDom(e).toOptional());
     const getLast = (component, hConfig, _hState) => {
         const items = descendants(component.element, '.' + hConfig.itemClass);
         const last = items.length > 0 ? Optional.some(items[items.length - 1]) : Optional.none();
@@ -5453,7 +5454,7 @@
         initSize()
     ];
     const focusIn$4 = (component, gridConfig, _gridState) => {
-        descendant(component.element, gridConfig.selector).each((first) => {
+        descendant$1(component.element, gridConfig.selector).each((first) => {
             gridConfig.focusManager.set(component, first);
         });
     };
@@ -5521,7 +5522,7 @@
     const findCurrent = (component, flowConfig) => flowConfig.focusManager.get(component).bind((elem) => closest$3(elem, flowConfig.selector));
     const execute$2 = (component, simulatedEvent, flowConfig) => findCurrent(component, flowConfig).bind((focused) => flowConfig.execute(component, simulatedEvent, focused));
     const focusIn$3 = (component, flowConfig, _state) => {
-        flowConfig.getInitial(component).orThunk(() => descendant(component.element, flowConfig.selector)).each((first) => {
+        flowConfig.getInitial(component).orThunk(() => descendant$1(component.element, flowConfig.selector)).each((first) => {
             flowConfig.focusManager.set(component, first);
         });
     };
@@ -5599,7 +5600,7 @@
     const focusIn$2 = (component, matrixConfig, _state) => {
         const focused = matrixConfig.previousSelector(component).orThunk(() => {
             const selectors = matrixConfig.selectors;
-            return descendant(component.element, selectors.cell);
+            return descendant$1(component.element, selectors.cell);
         });
         focused.each((cell) => {
             matrixConfig.focusManager.set(component, cell);
@@ -5644,7 +5645,7 @@
     const execute = (component, simulatedEvent, menuConfig) => menuConfig.focusManager.get(component).bind((focused) => menuConfig.execute(component, simulatedEvent, focused));
     const focusIn$1 = (component, menuConfig, _state) => {
         // Maybe keep selection if it was there before
-        descendant(component.element, menuConfig.selector).each((first) => {
+        descendant$1(component.element, menuConfig.selector).each((first) => {
             menuConfig.focusManager.set(component, first);
         });
     };
@@ -5975,7 +5976,7 @@
         const dos = getRootNode(container);
         const refocus = active$1(dos).bind((focused) => {
             const hasFocus = (elem) => eq(focused, elem);
-            return hasFocus(container) ? Optional.some(container) : descendant$1(container, hasFocus);
+            return hasFocus(container) ? Optional.some(container) : descendant$2(container, hasFocus);
         });
         const result = f(container);
         // If there is a focussed element, the F function may cause focus to be lost (such as by hiding elements). Restore it afterwards.
@@ -8929,7 +8930,7 @@
         const maxWidthFunction = options.maxWidthFunction;
         maxWidthFunction(element, decision.maxWidth);
     };
-    const position$2 = (element, decision, options) => {
+    const position$3 = (element, decision, options) => {
         // This is a point of difference between Alloy and Repartee. Repartee appears to use Measure to calculate the available space for fixed origin
         // That is not ported yet.
         const positionCss = reposition(options.origin, decision);
@@ -8964,7 +8965,7 @@
     // This is the old public API. If we ever need full customisability again, this is how to expose it
     const go = (anchorBox, element, bubble, options) => {
         const decision = layout(anchorBox, element, bubble, options);
-        position$2(element, decision, options);
+        position$3(element, decision, options);
         setPlacement(element, decision);
         setClasses(element, decision);
         setHeight(element, decision, options);
@@ -9298,7 +9299,7 @@
         const anchor = box(anchoring.anchorBox, origin);
         return simple(anchor, placee.element, anchoring.bubble, anchoring.layouts, lastPlace, optBounds, anchoring.overrides, transition);
     };
-    const position$1 = (component, posConfig, posState, placee, placementSpec) => {
+    const position$2 = (component, posConfig, posState, placee, placementSpec) => {
         const optWithinBounds = Optional.none();
         positionWithinBounds(component, posConfig, posState, placee, placementSpec, optWithinBounds);
     };
@@ -9356,7 +9357,7 @@
     var PositionApis = /*#__PURE__*/Object.freeze({
         __proto__: null,
         getMode: getMode,
-        position: position$1,
+        position: position$2,
         positionWithinBounds: positionWithinBounds,
         reset: reset
     });
@@ -10008,7 +10009,7 @@
         throttle: throttle
     });
 
-    const setup$e = (streamInfo, streamState) => {
+    const setup$g = (streamInfo, streamState) => {
         const sInfo = streamInfo.stream;
         const throttler = last(streamInfo.onStream, sInfo.delay);
         streamState.setTimer(throttler);
@@ -10025,7 +10026,7 @@
                 required$1('delay'),
                 defaulted('stopEvent', true),
                 output$1('streams', {
-                    setup: setup$e,
+                    setup: setup$g,
                     state: throttle
                 })
             ]
@@ -10301,7 +10302,7 @@
                             }, noop);
                         }),
                         run$1(mouseover(), (comp) => {
-                            descendant(comp.element, '[data-mce-tooltip]:hover').each((_) => {
+                            descendant$1(comp.element, '[data-mce-tooltip]:hover').each((_) => {
                                 state.getTooltip().fold(() => {
                                     emit(comp, ShowTooltipEvent);
                                 }, (tooltip) => {
@@ -10313,7 +10314,7 @@
                             });
                         }),
                         run$1(mouseout(), (comp) => {
-                            descendant(comp.element, '[data-mce-tooltip]:hover').fold(() => {
+                            descendant$1(comp.element, '[data-mce-tooltip]:hover').fold(() => {
                                 emit(comp, HideTooltipEvent);
                             }, noop);
                         }),
@@ -10569,7 +10570,7 @@
         const keyEv = event.raw;
         return keyEv.which === BACKSPACE[0] && !contains$2(['input', 'textarea'], name$3(event.target)) && !closest$1(event.target, '[contenteditable="true"]');
     };
-    const setup$d = (container, rawSettings) => {
+    const setup$f = (container, rawSettings) => {
         const settings = {
             stopBackspace: true,
             ...rawSettings
@@ -10845,7 +10846,7 @@
         const isAboveRoot = (el) => parent(root.element).fold(always, (parent) => eq(el, parent));
         const registry = Registry();
         const lookup = (eventName, target) => registry.find(isAboveRoot, eventName, target);
-        const domEvents = setup$d(root.element, {
+        const domEvents = setup$f(root.element, {
             triggerEvent: (eventName, event) => {
                 return monitorEvent(eventName, event.target, (logger) => triggerUntilStopped(lookup, eventName, event, logger));
             }
@@ -11156,7 +11157,7 @@
         return dependent.bind((dep) => {
             const id = get$g(dep, 'id');
             const dos = getRootNode(dep);
-            return descendant(dos, `[${attribute}="${id}"]`);
+            return descendant$1(dos, `[${attribute}="${id}"]`);
         });
     };
     const manager = () => {
@@ -11701,6 +11702,8 @@
     const onMenuItemHighlightedEvent = generate$6('tiered-menu-item-highlight');
     const onMenuItemDehighlightedEvent = generate$6('tiered-menu-item-dehighlight');
 
+    const primaryMenuRoles = ['menu', 'listbox'];
+    const hasPrimaryMenuRole = (comp) => getOpt(comp.element, 'role').exists((role) => contains$2(primaryMenuRoles, role));
     const make$5 = (detail, _rawUiSpec) => {
         const submenuParentItems = value$2();
         // So the way to provide extra configuration for the menus that tiered menus create is just
@@ -12018,7 +12021,7 @@
                 setActiveMenuAndItem(container, primary);
             });
         };
-        const extractMenuFromContainer = (container) => Optional.from(container.components()[0]).filter((comp) => get$g(comp.element, 'role') === 'menu');
+        const extractMenuFromContainer = (container) => Optional.from(container.components()[0]).filter(hasPrimaryMenuRole);
         const repositionMenus = (container) => {
             // Get the primary menu
             const maybeActivePrimary = layeredState.getPrimary().bind((primary) => 
@@ -12803,7 +12806,7 @@
             Sandboxing.open(toolbarSandbox, externals.toolbar());
         }
     };
-    const position = (button, toolbar, detail, layouts) => {
+    const position$1 = (button, toolbar, detail, layouts) => {
         const bounds = detail.getBounds.map((bounder) => bounder());
         const sink = detail.lazySink(button).getOrDie();
         Positioning.positionWithinBounds(sink, toolbar, {
@@ -12819,7 +12822,7 @@
     };
     const setGroups$1 = (button, toolbar, detail, layouts, groups) => {
         Toolbar.setGroups(toolbar, groups);
-        position(button, toolbar, detail, layouts);
+        position$1(button, toolbar, detail, layouts);
         Toggling.on(button);
     };
     const makeSandbox = (button, spec, detail) => {
@@ -12876,7 +12879,7 @@
                         ...receivingChannel({
                             doReposition: () => {
                                 Sandboxing.getState(Coupling.getCoupled(button, 'toolbarSandbox')).each((toolbar) => {
-                                    position(button, toolbar, detail, spec.layouts);
+                                    position$1(button, toolbar, detail, spec.layouts);
                                 });
                             }
                         })
@@ -12909,7 +12912,7 @@
             },
             reposition: (button) => {
                 Sandboxing.getState(Coupling.getCoupled(button, 'toolbarSandbox')).each((toolbar) => {
-                    position(button, toolbar, detail, spec.layouts);
+                    position$1(button, toolbar, detail, spec.layouts);
                 });
             },
             toggle: (button) => {
@@ -13501,7 +13504,7 @@
     const parts$7 = generate$5(owner$2(), parts$e());
 
     const labelledBy = (labelledElement, labelElement) => {
-        const labelId = getOpt(labelledElement, 'id')
+        const labelId = getOpt(labelElement, 'id')
             .fold(() => {
             const id = generate$6('dialog-label');
             set$9(labelElement, 'id', id);
@@ -13783,6 +13786,12 @@
             const model = modelDetail.manager;
             const setValueFrom = (component, simulatedEvent) => model.getValueFromEvent(simulatedEvent).map((value) => model.setValueFrom(component, detail, value));
             return {
+                dom: {
+                    attributes: {
+                        role: 'slider',
+                        ...model.ariaOrientation.fold(() => ({}), (orientation) => ({ 'aria-orientation': orientation }))
+                    }
+                },
                 behaviours: derive$1([
                     // Move left and right along the spectrum
                     Keying.config({
@@ -13837,6 +13846,11 @@
             return mouseEvent.clientX !== undefined ? Optional.some(mouseEvent).map((me) => SugarPosition(me.clientX, me.clientY)) : Optional.none();
         }
     };
+    const getAriaValues$3 = (min, max, value) => ({
+        min,
+        max,
+        now: clamp(value, min, max)
+    });
 
     const t = 'top', r = 'right', b = 'bottom', l = 'left';
     // Values
@@ -14141,6 +14155,8 @@
         const thumbRadius = get$c(thumb.element) / 2;
         set$7(thumb.element, 'left', (pos - thumbRadius) + 'px');
     };
+    const ariaOrientation$2 = Optional.some('horizontal');
+    const getAriaValues$2 = (detail) => getAriaValues$3(minX(detail), maxX(detail), currentValue(detail));
     // Key Events
     const onLeft$2 = handleMovement$2(-1);
     const onRight$2 = handleMovement$2(1);
@@ -14160,9 +14176,11 @@
 
     var HorizontalModel = /*#__PURE__*/Object.freeze({
         __proto__: null,
+        ariaOrientation: ariaOrientation$2,
         edgeActions: edgeActions$2,
         findPositionOfValue: findPositionOfValue$1,
         findValueOfOffset: findValueOfOffset$1,
+        getAriaValues: getAriaValues$2,
         getValueFromEvent: getValueFromEvent$2,
         onDown: onDown$2,
         onLeft: onLeft$2,
@@ -14262,6 +14280,12 @@
         const thumbRadius = get$d(thumb.element) / 2;
         set$7(thumb.element, 'top', (pos - thumbRadius) + 'px');
     };
+    const ariaOrientation$1 = Optional.some('vertical');
+    const getAriaValues$1 = (detail) => {
+        const min = minY(detail);
+        const max = maxY(detail);
+        return getAriaValues$3(min, max, min + max - currentValue(detail));
+    };
     // Key Events
     const onLeft$1 = Optional.none;
     const onRight$1 = Optional.none;
@@ -14281,9 +14305,11 @@
 
     var VerticalModel = /*#__PURE__*/Object.freeze({
         __proto__: null,
+        ariaOrientation: ariaOrientation$1,
         edgeActions: edgeActions$1,
         findPositionOfValue: findPositionOfValue,
         findValueOfOffset: findValueOfOffset,
+        getAriaValues: getAriaValues$1,
         getValueFromEvent: getValueFromEvent$1,
         onDown: onDown$1,
         onLeft: onLeft$1,
@@ -14347,6 +14373,10 @@
         set$7(thumb.element, 'left', (xPos - thumbXRadius) + 'px');
         set$7(thumb.element, 'top', (yPos - thumbYRadius) + 'px');
     };
+    const ariaOrientation = Optional.none();
+    // A two-dimensional value has no single number, but the slider role requires aria-valuenow, so it reports the x axis.
+    // Screen readers announce aria-valuetext instead of the number when it is set, so consumers should set it to describe both axes.
+    const getAriaValues = (detail) => getAriaValues$3(minX(detail), maxX(detail), currentValue(detail).x);
     // Key Events
     const onLeft = handleMovement(-1, false);
     const onRight = handleMovement(1, false);
@@ -14366,7 +14396,9 @@
 
     var TwoDModel = /*#__PURE__*/Object.freeze({
         __proto__: null,
+        ariaOrientation: ariaOrientation,
         edgeActions: edgeActions,
+        getAriaValues: getAriaValues,
         getValueFromEvent: getValueFromEvent,
         onDown: onDown,
         onLeft: onLeft,
@@ -14430,6 +14462,14 @@
         const getBottomEdge = (component) => getPart(component, detail, 'bottom-edge');
         const modelDetail = detail.model;
         const model = modelDetail.manager;
+        const updateAriaValues = (slider) => {
+            const { min, max, now } = model.getAriaValues(detail);
+            setAll$1(getSpectrum(slider).element, {
+                'aria-valuemin': min,
+                'aria-valuemax': max,
+                'aria-valuenow': now
+            });
+        };
         const refresh = (slider, thumb) => {
             model.setPositionFromValue(slider, thumb, detail, {
                 getLeftEdge,
@@ -14438,6 +14478,7 @@
                 getBottomEdge,
                 getSpectrum
             });
+            updateAriaValues(slider);
         };
         const setValue = (slider, newValue) => {
             modelDetail.value.set(newValue);
@@ -14520,6 +14561,9 @@
                     const thumb = getThumb(slider);
                     refresh(slider, thumb);
                     const spectrum = getSpectrum(slider);
+                    getPart(slider, detail, 'label').each((label) => {
+                        labelledBy(spectrum.element, label.element);
+                    });
                     // Call onInit instead of onChange for the first value.
                     detail.onInit(slider, thumb, spectrum, modelDetail.value.get());
                 }),
@@ -15383,6 +15427,8 @@
         }
     });
 
+    const isListbox = (detail) => detail.listRole.exists((role) => role === 'listbox');
+
     // When showing a value in an input field, which part of the item do we use?
     const setValueFromItem = (model, input, item) => {
         const itemData = Representing.getValue(item);
@@ -15424,6 +15470,25 @@
 
     const itemExecute = constant$1('alloy.typeahead.itemexecute');
 
+    const isItemWithoutRole = (item) => item.type === 'item' && isUndefined(item.role);
+    const toOption = (item) => isItemWithoutRole(item) ? {
+        ...item,
+        role: 'option',
+        domModification: {
+            ...item.domModification,
+            attributes: {
+                ...item.domModification?.attributes,
+                'aria-selected': false
+            }
+        }
+    } : item;
+    const withOptionItems = (data) => ({
+        ...data,
+        menus: map$1(data.menus, (menu) => ({
+            ...menu,
+            items: map$2(menu.items, toOption)
+        }))
+    });
     // TODO: Fix this.
     const make$2 = (detail, components, spec, externals) => {
         const navigateList = (comp, simulatedEvent, highlighter) => {
@@ -15460,7 +15525,8 @@
         // Due to the fact that typeahead probably need to separate value from text, they can't reuse
         // (easily) the same representing logic as input fields.
         const focusBehaviours$1 = focusBehaviours(detail);
-        const mapFetch = (comp) => (tdata) => tdata.map((data) => {
+        const mapFetch = (comp) => (tdata) => tdata.map((rawData) => {
+            const data = isListbox(detail) ? withOptionItems(rawData) : rawData;
             const menus = values(data.menus);
             const items = bind$3(menus, (menu) => filter$2(menu.items, (item) => item.type === 'item'));
             const repState = Representing.getState(comp);
@@ -15626,7 +15692,7 @@
             Toggling.config({
                 toggleClass: detail.markers.openClass,
                 aria: {
-                    mode: 'expanded'
+                    mode: detail.showComboboxRole ? 'expanded' : 'none'
                 }
             }),
             Coupling.config({
@@ -15634,9 +15700,12 @@
                     sandbox: (hotspot) => {
                         return makeSandbox$1(detail, hotspot, {
                             onOpen: () => Toggling.on(hotspot),
-                            onClose: () => {
-                                // TINY-9280: Remove aria-activedescendant that is set when menu item is highlighted
-                                detail.lazyTypeaheadComp.get().each((input) => remove$8(input.element, 'aria-activedescendant'));
+                            onClose: (sandbox, menu) => {
+                                detail.lazyTypeaheadComp.get().each((input) => {
+                                    // TINY-9280: Remove aria-activedescendant that is set when menu item is highlighted
+                                    remove$8(input.element, 'aria-activedescendant');
+                                    detail.onClose(sandbox, menu);
+                                });
                                 Toggling.off(hotspot);
                             }
                         });
@@ -15690,11 +15759,11 @@
             uid: detail.uid,
             dom: dom$1(deepMerge(detail, {
                 // TODO: Add aria-activedescendant attribute
-                inputAttributes: {
+                inputAttributes: detail.showComboboxRole ? {
                     'role': 'combobox',
                     'aria-autocomplete': 'list',
-                    'aria-haspopup': 'true'
-                }
+                    'aria-haspopup': detail.listRole.getOr('true')
+                } : {}
             })),
             behaviours: {
                 ...focusBehaviours$1,
@@ -15710,6 +15779,7 @@
         defaulted('minChars', 5),
         defaulted('responseTime', 1000),
         onHandler('onOpen'),
+        onHandler('onClose'),
         // TODO: Remove dupe with Dropdown
         defaulted('getHotspot', Optional.some),
         defaulted('getAnchorOverrides', constant$1({})),
@@ -15733,6 +15803,7 @@
         markers$1(['openClass']),
         option$3('initialData'),
         option$3('listRole'),
+        defaulted('showComboboxRole', true),
         field('typeaheadBehaviours', [
             Focusing, Representing, Streaming, Keying, Toggling, Coupling
         ]),
@@ -15749,6 +15820,9 @@
                 return {
                     fakeFocus: true,
                     onHighlightItem: (_tmenu, menu, item) => {
+                        if (isListbox(detail)) {
+                            set$9(item.element, 'aria-selected', true);
+                        }
                         if (!detail.previewing.get()) {
                             // We need to use this type of reference, rather than just looking
                             // it up from the system by uid, because the input and the tieredmenu
@@ -15823,6 +15897,12 @@
                             });
                         }
                     },
+                    // Only overridden for a listbox, so that other callers keep their own handler
+                    ...isListbox(detail) ? {
+                        onDehighlightItem: (_tmenu, _menu, item) => {
+                            set$9(item.element, 'aria-selected', false);
+                        }
+                    } : {},
                     // Because the focus stays inside the input, this onExecute is fired when the
                     // user "clicks" on an item. The focusing behaviour should be configured
                     // so that items don't get focus, but they prevent a mousedown event from
@@ -15878,6 +15958,10 @@
         auto: 'auto',
         top: 'top',
         bottom: 'bottom'
+    };
+    const SIDEBAR_TYPE = {
+        floating: 'floating',
+        static: 'static'
     };
     const option$2 = (name) => (editor) => editor.options.get(name);
     const wrapOptional = (fn) => (editor) => Optional.from(fn(editor));
@@ -16084,6 +16168,10 @@
             // Editor resize doesn't work on touch devices at this stage
             default: !global$7.deviceType.isTouch()
         });
+        registerOption('sidebar_type', {
+            processor: (value) => isString(value) && contains$2(keys(SIDEBAR_TYPE), value),
+            default: SIDEBAR_TYPE.static
+        });
         registerOption('sidebar_show', {
             processor: 'string'
         });
@@ -16148,6 +16236,7 @@
     const getResize = option$2('resize');
     const getPasteAsText = option$2('paste_as_text');
     const getSidebarShow = option$2('sidebar_show');
+    const getSidebarType = option$2('sidebar_type');
     const getSidebarWidth = option$2('sidebar_width');
     const getSidebarMinWidth = option$2('sidebar_min_width');
     const getSidebarMaxWidth = option$2('sidebar_max_width');
@@ -16202,7 +16291,7 @@
         const selector = fixedContainerSelector(editor) ?? '';
         if (selector.length > 0) {
             // If we have a valid selector
-            return descendant(body(), selector);
+            return descendant$1(body(), selector);
         }
         const element = fixedToolbarContainerTarget(editor);
         if (isNonNullable(element)) {
@@ -16229,6 +16318,7 @@
 
     var Options = /*#__PURE__*/Object.freeze({
         __proto__: null,
+        SIDEBAR_TYPE: SIDEBAR_TYPE,
         ToolbarLocation: ToolbarLocation$1,
         ToolbarMode: ToolbarMode$1,
         getAnchorBottom: getAnchorBottom,
@@ -16254,6 +16344,7 @@
         getSidebarMaxWidth: getSidebarMaxWidth,
         getSidebarMinWidth: getSidebarMinWidth,
         getSidebarShow: getSidebarShow,
+        getSidebarType: getSidebarType,
         getSidebarWidth: getSidebarWidth,
         getSkin: getSkin,
         getSkinUrl: getSkinUrl,
@@ -19317,7 +19408,7 @@
         };
     };
 
-    const setup$c = (api, editor) => {
+    const setup$e = (api, editor) => {
         const redirectKeyToItem = (item, e) => {
             emitWith(item, keydown(), { raw: e });
         };
@@ -19372,7 +19463,7 @@
         });
     };
     const AutocompleterEditorEvents = {
-        setup: setup$c
+        setup: setup$e
     };
 
     var ItemResponse;
@@ -19484,7 +19575,7 @@
     // because the dropdown isn't responsible for putting this searcher component
     // into the menu, NestedMenus is.
     const findWithinSandbox = (sandboxComp) => {
-        return descendant(sandboxComp.element, `.${menuSearcherClass}`).bind((inputElem) => sandboxComp.getSystem().getByDom(inputElem).toOptional());
+        return descendant$1(sandboxComp.element, `.${menuSearcherClass}`).bind((inputElem) => sandboxComp.getSystem().getByDom(inputElem).toOptional());
     };
     // There is nothing sandbox-specific about this code. It just needs to be
     // a container that wraps the search field.
@@ -19758,7 +19849,7 @@
             tag: 'div',
             classes: ['tox-menu', 'tox-collection'].concat(columns === 1 ? ['tox-collection--list'] : ['tox-collection--grid']),
             attributes: {
-                // widget item can be inserttable, colorswatch or imageselect - all of them are navigated with arrow keys
+                // widget item can be inserttable, colorswatch, imageselect or choicegrid - all of them are navigated with arrow keys
                 ...hasWidget(initItems) ? { 'aria-label': global$6.translate(widgetAriaLabel) } : {}
             },
         },
@@ -20206,7 +20297,8 @@
     const sizeInputFields = formComponentWithLabelFields.concat([
         defaultedBoolean('constrain', true),
         enabled,
-        defaultedString('context', 'mode:design')
+        defaultedString('context', 'mode:design'),
+        optionOf('ratio', oneOf([number, functionProcessor]))
     ]);
     const sizeInputSchema = objOf(sizeInputFields);
     const sizeInputDataProcessor = objOf([
@@ -20681,10 +20773,19 @@
             defaultedArrayOf('items', [], anyValue())
         ])
     ].concat(baseFields);
+    const choiceGridFields = [
+        optionFunction('select'),
+        requiredObjOf('initData', [
+            requiredNumber('columns'),
+            // Note: We don't validate the items as they are instead validated by choiceschema when rendering
+            defaultedArrayOf('items', [], anyValue())
+        ])
+    ].concat(baseFields);
     const fancyMenuItemSchema = choose$1('fancytype', {
         inserttable: insertTableFields,
         colorswatch: colorSwatchFields,
-        imageselect: imageSelectFields
+        imageselect: imageSelectFields,
+        choicegrid: choiceGridFields
     });
     const createFancyMenuItem = (spec) => asRaw('fancymenuitem', fancyMenuItemSchema, spec);
 
@@ -21039,7 +21140,7 @@
                 config('render-image-events', [
                     runOnAttached((component) => {
                         addSpinnerElement(component.element);
-                        descendant(component.element, 'img').each((image$1) => {
+                        descendant$1(component.element, 'img').each((image$1) => {
                             image(image$1).catch((e) => {
                                 // eslint-disable-next-line no-console
                                 console.error(e);
@@ -21460,7 +21561,7 @@
             isEnabled: () => !Disabling.isDisabled(component),
             setEnabled: (state) => Disabling.set(component, !state),
             setIconFill: (id, value) => {
-                descendant(component.element, `svg path[class="${id}"], rect[class="${id}"]`).each((underlinePath) => {
+                descendant$1(component.element, `svg path[class="${id}"], rect[class="${id}"]`).each((underlinePath) => {
                     set$9(underlinePath, 'fill', value);
                 });
             },
@@ -21532,6 +21633,180 @@
             },
             role: spec.role.getOrUndefined()
         });
+    };
+
+    const renderImgItem = (spec, onItemValueHandler, isSelected, itemResponse, providersBackstage) => {
+        const getApi = (component) => ({
+            setActive: (state) => {
+                Toggling.set(component, state);
+            },
+            isActive: () => Toggling.isOn(component),
+            isEnabled: () => !Disabling.isDisabled(component),
+            setEnabled: (state) => Disabling.set(component, !state)
+        });
+        const structure = renderItemStructure({
+            presets: 'img',
+            textContent: Optional.none(),
+            htmlContent: Optional.none(),
+            ariaLabel: spec.tooltip,
+            iconContent: Optional.some(spec.url),
+            labelContent: spec.label,
+            shortcutContent: Optional.none(),
+            checkMark: Optional.some(renderCheckmark(providersBackstage.icons)),
+            caret: Optional.none(),
+            value: spec.value
+        }, providersBackstage, true);
+        const optTooltipping = spec.tooltip
+            .map((t) => Tooltipping.config(providersBackstage.tooltips.getConfig({
+            tooltipText: providersBackstage.translate(t)
+        })));
+        return deepMerge(renderCommonItem({
+            context: spec.context,
+            data: buildData(spec),
+            enabled: spec.enabled,
+            getApi,
+            onAction: (api) => {
+                onItemValueHandler(spec.value);
+                api.setActive(true);
+            },
+            onSetup: (api) => {
+                api.setActive(isSelected);
+                return noop;
+            },
+            triggersSubmenu: false,
+            itemBehaviours: [
+                ...optTooltipping.toArray()
+            ]
+        }, structure, itemResponse, providersBackstage), {
+            toggling: {
+                toggleClass: tickedClass,
+                toggleOnExecute: false,
+                selected: spec.active,
+                exclusive: true
+            }
+        });
+    };
+
+    const createPartialChoiceMenu = (value, items, onItemValueHandler, columns, presets, itemResponse, select, providersBackstage) => {
+        const hasIcons = menuHasIcons(items);
+        const presetItemTypes = presets !== 'color' ? 'normal' : 'color';
+        const alloyItems = createChoiceItems(items, onItemValueHandler, columns, presetItemTypes, itemResponse, select, providersBackstage);
+        const menuLayout = {
+            menuType: presets
+        };
+        return createPartialMenuWithAlloyItems(value, hasIcons, alloyItems, columns, menuLayout);
+    };
+    const createChoiceItems = (items, onItemValueHandler, columns, itemPresets, itemResponse, select, providersBackstage) => cat(map$2(items, (item) => {
+        if (item.type === 'choiceitem') {
+            return createChoiceMenuItem(item).fold(handleError, (d) => Optional.some(renderChoiceItem(d, columns === 1, itemPresets, onItemValueHandler, select(d.value), itemResponse, providersBackstage, menuHasIcons(items))));
+        }
+        else if (item.type === 'imageitem') {
+            return createImageMenuItem(item).fold(handleError, (d) => Optional.some(renderImgItem(d, onItemValueHandler, select(d.value), itemResponse, providersBackstage)));
+        }
+        else if (item.type === 'resetimage') {
+            return createResetImageItem(item).fold(handleError, (d) => Optional.some(renderChoiceItem(({
+                ...d,
+                text: d.tooltip,
+                icon: Optional.some(d.icon),
+                label: Optional.some(d.label),
+            }), columns === 1, itemPresets, onItemValueHandler, select(d.value), itemResponse, providersBackstage, menuHasIcons(items))));
+        }
+        else {
+            return Optional.none();
+        }
+    }));
+
+    const deriveMenuMovement = (columns, presets) => {
+        const menuMarkers = markers(presets);
+        if (columns === 1) {
+            return { mode: 'menu' };
+        }
+        else if (columns === 'auto') {
+            return {
+                mode: 'grid',
+                selector: '.' + menuMarkers.item,
+                initSize: {
+                    numColumns: 1,
+                    numRows: 1
+                }
+            };
+        }
+        else {
+            const rowClass = {
+                color: 'tox-swatches__row',
+                imageselector: 'tox-image-selector__row',
+                listpreview: 'tox-collection__group',
+                normal: 'tox-collection__group'
+            }[presets];
+            return {
+                mode: 'matrix',
+                rowSelector: '.' + rowClass,
+                previousSelector: (menu) => {
+                    // We only want the navigation to start on the selected item if we are in color-mode (The colorswatch)
+                    return presets === 'color'
+                        ? descendant$1(menu.element, '[aria-checked=true]')
+                        : Optional.none();
+                }
+            };
+        }
+    };
+    const deriveCollectionMovement = (columns, presets) => {
+        if (columns === 1) {
+            return {
+                mode: 'menu',
+                selector: '.tox-collection__item'
+            };
+        }
+        else if (columns === 'auto') {
+            return {
+                mode: 'flatgrid',
+                selector: '.' + 'tox-collection__item',
+                initSize: {
+                    numColumns: 1,
+                    numRows: 1
+                }
+            };
+        }
+        else {
+            return {
+                mode: 'matrix',
+                selectors: {
+                    row: presets === 'color' ? '.tox-swatches__row' : '.tox-collection__group',
+                    cell: presets === 'color' ? `.${colorClass}` : `.${selectableClass}`
+                }
+            };
+        }
+    };
+
+    // Renders the choice items as a grid of large icons, the same as the menu of a `listpreview` split button
+    const renderChoiceGrid = (spec, backstage) => {
+        const presets = 'listpreview';
+        // A non positive or non integer number of columns would make the rows chunking loop forever
+        const columns = Number.isFinite(spec.initData.columns) ? Math.max(1, Math.floor(spec.initData.columns)) : 1;
+        // Only choice items are supported, the menu would otherwise also render image items
+        const items = filter$2(spec.initData.items, (item) => item.type === 'choiceitem');
+        const menuSpec = createPartialChoiceMenu(generate$6('menu-value'), items, (value) => {
+            spec.onAction({ value });
+        }, columns, presets, ItemResponse$1.CLOSE_ON_EXECUTE, spec.select.getOr(never), backstage.shared.providers);
+        const widgetSpec = {
+            ...menuSpec,
+            markers: markers(presets),
+            movement: deriveMenuMovement(columns, presets),
+            // Avoid duplication of ARIA role="menu" in the accessibility tree, the same as the other fancy menu items
+            showMenuRole: false
+        };
+        return {
+            type: 'widget',
+            data: { value: generate$6('widget-id') },
+            dom: {
+                tag: 'div',
+                classes: ['tox-fancymenuitem']
+            },
+            autofocus: true,
+            components: [
+                parts$7.widget(Menu.sketch(widgetSpec))
+            ]
+        };
     };
 
     const hexColour = (value) => ({
@@ -21767,6 +22042,12 @@
     };
     const fireSidebarResized = (dispatcher, width) => {
         dispatcher.dispatch('SidebarResized', { width });
+    };
+    const fireSidebarDragStart = (dispatcher) => {
+        dispatcher.dispatch('SidebarDragStart');
+    };
+    const fireSidebarDragEnd = (dispatcher) => {
+        dispatcher.dispatch('SidebarDragEnd');
     };
     const fireToggleView = (editor) => {
         editor.dispatch('ToggleView');
@@ -22275,149 +22556,6 @@
         registerTextColorMenuItem(editor, 'backcolor', 'hilitecolor', 'Background color', lastBackColor);
     };
 
-    const renderImgItem = (spec, onItemValueHandler, isSelected, itemResponse, providersBackstage) => {
-        const getApi = (component) => ({
-            setActive: (state) => {
-                Toggling.set(component, state);
-            },
-            isActive: () => Toggling.isOn(component),
-            isEnabled: () => !Disabling.isDisabled(component),
-            setEnabled: (state) => Disabling.set(component, !state)
-        });
-        const structure = renderItemStructure({
-            presets: 'img',
-            textContent: Optional.none(),
-            htmlContent: Optional.none(),
-            ariaLabel: spec.tooltip,
-            iconContent: Optional.some(spec.url),
-            labelContent: spec.label,
-            shortcutContent: Optional.none(),
-            checkMark: Optional.some(renderCheckmark(providersBackstage.icons)),
-            caret: Optional.none(),
-            value: spec.value
-        }, providersBackstage, true);
-        const optTooltipping = spec.tooltip
-            .map((t) => Tooltipping.config(providersBackstage.tooltips.getConfig({
-            tooltipText: providersBackstage.translate(t)
-        })));
-        return deepMerge(renderCommonItem({
-            context: spec.context,
-            data: buildData(spec),
-            enabled: spec.enabled,
-            getApi,
-            onAction: (api) => {
-                onItemValueHandler(spec.value);
-                api.setActive(true);
-            },
-            onSetup: (api) => {
-                api.setActive(isSelected);
-                return noop;
-            },
-            triggersSubmenu: false,
-            itemBehaviours: [
-                ...optTooltipping.toArray()
-            ]
-        }, structure, itemResponse, providersBackstage), {
-            toggling: {
-                toggleClass: tickedClass,
-                toggleOnExecute: false,
-                selected: spec.active,
-                exclusive: true
-            }
-        });
-    };
-
-    const createPartialChoiceMenu = (value, items, onItemValueHandler, columns, presets, itemResponse, select, providersBackstage) => {
-        const hasIcons = menuHasIcons(items);
-        const presetItemTypes = presets !== 'color' ? 'normal' : 'color';
-        const alloyItems = createChoiceItems(items, onItemValueHandler, columns, presetItemTypes, itemResponse, select, providersBackstage);
-        const menuLayout = {
-            menuType: presets
-        };
-        return createPartialMenuWithAlloyItems(value, hasIcons, alloyItems, columns, menuLayout);
-    };
-    const createChoiceItems = (items, onItemValueHandler, columns, itemPresets, itemResponse, select, providersBackstage) => cat(map$2(items, (item) => {
-        if (item.type === 'choiceitem') {
-            return createChoiceMenuItem(item).fold(handleError, (d) => Optional.some(renderChoiceItem(d, columns === 1, itemPresets, onItemValueHandler, select(d.value), itemResponse, providersBackstage, menuHasIcons(items))));
-        }
-        else if (item.type === 'imageitem') {
-            return createImageMenuItem(item).fold(handleError, (d) => Optional.some(renderImgItem(d, onItemValueHandler, select(d.value), itemResponse, providersBackstage)));
-        }
-        else if (item.type === 'resetimage') {
-            return createResetImageItem(item).fold(handleError, (d) => Optional.some(renderChoiceItem(({
-                ...d,
-                text: d.tooltip,
-                icon: Optional.some(d.icon),
-                label: Optional.some(d.label),
-            }), columns === 1, itemPresets, onItemValueHandler, select(d.value), itemResponse, providersBackstage, menuHasIcons(items))));
-        }
-        else {
-            return Optional.none();
-        }
-    }));
-
-    const deriveMenuMovement = (columns, presets) => {
-        const menuMarkers = markers(presets);
-        if (columns === 1) {
-            return { mode: 'menu' };
-        }
-        else if (columns === 'auto') {
-            return {
-                mode: 'grid',
-                selector: '.' + menuMarkers.item,
-                initSize: {
-                    numColumns: 1,
-                    numRows: 1
-                }
-            };
-        }
-        else {
-            const rowClass = {
-                color: 'tox-swatches__row',
-                imageselector: 'tox-image-selector__row',
-                listpreview: 'tox-collection__group',
-                normal: 'tox-collection__group'
-            }[presets];
-            return {
-                mode: 'matrix',
-                rowSelector: '.' + rowClass,
-                previousSelector: (menu) => {
-                    // We only want the navigation to start on the selected item if we are in color-mode (The colorswatch)
-                    return presets === 'color'
-                        ? descendant(menu.element, '[aria-checked=true]')
-                        : Optional.none();
-                }
-            };
-        }
-    };
-    const deriveCollectionMovement = (columns, presets) => {
-        if (columns === 1) {
-            return {
-                mode: 'menu',
-                selector: '.tox-collection__item'
-            };
-        }
-        else if (columns === 'auto') {
-            return {
-                mode: 'flatgrid',
-                selector: '.' + 'tox-collection__item',
-                initSize: {
-                    numColumns: 1,
-                    numRows: 1
-                }
-            };
-        }
-        else {
-            return {
-                mode: 'matrix',
-                selectors: {
-                    row: presets === 'color' ? '.tox-swatches__row' : '.tox-collection__group',
-                    cell: presets === 'color' ? `.${colorClass}` : `.${selectableClass}`
-                }
-            };
-        }
-    };
-
     const renderColorSwatchItem = (spec, backstage) => {
         const items = getColorItems(spec, backstage);
         const columns = backstage.colorinput.getColorCols(spec.initData.storageKey);
@@ -22595,7 +22733,8 @@
     const fancyMenuItems = {
         inserttable: renderInsertTableMenuItem,
         colorswatch: renderColorSwatchItem,
-        imageselect: renderImageSelector
+        imageselect: renderImageSelector,
+        choicegrid: renderChoiceGrid
     };
     const renderFancyMenuItem = (spec, backstage) => get$h(fancyMenuItems, spec.fancytype).map((render) => render(spec, backstage));
 
@@ -22711,7 +22850,7 @@
         // menu, or something within the menu.
         return has(activeMenuComp.element, searchResultsClass)
             ? Optional.some(activeMenuComp.element)
-            : descendant(activeMenuComp.element, '.' + searchResultsClass);
+            : descendant$1(activeMenuComp.element, '.' + searchResultsClass);
     };
     // Model the interaction with ARIA
     const updateAriaOnHighlight = (tmenuComp, menuComp, itemComp) => {
@@ -22980,7 +23119,7 @@
             });
             editor.dom.add(docElm, newElm.dom);
             // Clean up positioning styles so that the "hidden" autocompleter is around the selection
-            descendant(newElm, '[role="menu"]').each((child) => {
+            descendant$1(newElm, '[role="menu"]').each((child) => {
                 remove$6(child, 'position');
                 remove$6(child, 'max-height');
             });
@@ -23110,13 +23249,13 @@
             run$1(click(), onClick),
             run$1(tap(), onClick),
             run$1(focusin(), runOnItem((comp, se, tgt) => {
-                descendant(comp.element, '.' + activeClass).each((currentActive) => {
+                descendant$1(comp.element, '.' + activeClass).each((currentActive) => {
                     remove$3(currentActive, activeClass);
                 });
                 add$2(tgt, activeClass);
             })),
             run$1(focusout(), runOnItem((comp) => {
-                descendant(comp.element, '.' + activeClass).each((currentActive) => {
+                descendant$1(comp.element, '.' + activeClass).each((currentActive) => {
                     remove$3(currentActive, activeClass);
                     blur$1(currentActive);
                 });
@@ -23159,7 +23298,7 @@
                     ...providersBackstage.tooltips.getConfig({
                         tooltipText: '',
                         onShow: (comp) => {
-                            descendant(comp.element, '.' + activeClass + '[data-mce-tooltip]').each((current) => {
+                            descendant$1(comp.element, '.' + activeClass + '[data-mce-tooltip]').each((current) => {
                                 getOpt(current, 'data-mce-tooltip').each((text) => {
                                     Tooltipping.setComponents(comp, providersBackstage.tooltips.getComponents({ tooltipText: text }));
                                 });
@@ -23169,7 +23308,7 @@
                     mode: 'children-keyboard-focus',
                     anchor: (comp) => ({
                         type: 'node',
-                        node: descendant(comp.element, '.' + activeClass).orThunk(() => first('.tox-collection__item')),
+                        node: descendant$1(comp.element, '.' + activeClass).orThunk(() => first('.tox-collection__item')),
                         root: comp.element,
                         layouts: {
                             onLtr: constant$1([south$2, north$2, southeast$2, northeast$2, southwest$2, northwest$2]),
@@ -23432,7 +23571,7 @@
                 tag: 'div',
                 classes: [getClass('hue-slider-spectrum')],
                 attributes: {
-                    role: 'presentation'
+                    'aria-label': translate('aria.color.hue')
                 }
             }
         });
@@ -23450,15 +23589,14 @@
                 tag: 'div',
                 classes: [getClass('hue-slider')],
                 attributes: {
-                    'role': 'slider',
-                    'aria-valuemin': 0,
-                    'aria-valuemax': 360,
-                    'aria-valuenow': 120,
+                    role: 'presentation'
                 }
             },
             rounded: false,
             model: {
                 mode: 'y',
+                minY: 0,
+                maxY: 360,
                 getInitialValue: constant$1(0)
             },
             components: [
@@ -23469,7 +23607,6 @@
                 Focusing.config({})
             ]),
             onChange: (slider, _thumb, value) => {
-                set$9(slider.element, 'aria-valuenow', Math.floor(360 - (value * 3.6)));
                 emitWith(slider, sliderUpdate, {
                     value
                 });
@@ -23477,6 +23614,7 @@
         });
     };
 
+    const announcementDelay = 1400;
     const validInput = generate$6('valid-input');
     const invalidInput = generate$6('invalid-input');
     const validatingInput = generate$6('validating-input');
@@ -23545,8 +23683,7 @@
                 factory: Input,
                 inputAttributes: {
                     'type': 'text',
-                    'aria-label': description,
-                    ...name === 'hex' ? { 'aria-live': 'polite' } : {}
+                    'aria-label': description
                 },
                 inputClasses: [getClass('textfield')],
                 // Have basic invalidating and tabstopping behaviour.
@@ -23670,6 +23807,37 @@
                 blue: Cell(Optional.some(255)),
                 hex: Cell(Optional.some('ffffff'))
             };
+            // editor.announce() puts its live region in the body, outside the aria-modal dialog, where VoiceOver can skip it
+            const memAnnouncement = record({
+                dom: {
+                    tag: 'div',
+                    classes: [getClass('rgb-announcement')],
+                    attributes: {
+                        'aria-live': 'polite',
+                        'aria-atomic': 'true'
+                    },
+                    styles: {
+                        'position': 'absolute',
+                        'width': '1px',
+                        'height': '1px',
+                        'overflow': 'hidden',
+                        'clip-path': 'inset(50%)',
+                        'white-space': 'nowrap'
+                    }
+                }
+            });
+            const announce = (form, message) => {
+                memAnnouncement.getOpt(form).each((region) => {
+                    const messageElement = SugarElement.fromTag('div');
+                    append$2(messageElement, SugarElement.fromText(message));
+                    empty(region.element);
+                    append$2(region.element, messageElement);
+                });
+            };
+            // Every valid keystroke changes the colour, so wait for typing to pause to avoid queueing an announcement per key
+            const colourAnnouncement = last((form, hex) => {
+                announce(form, translate(['Color {0}', '#' + hex.value]));
+            }, announcementDelay);
             const copyHexToRgb = (form, hex) => {
                 const rgb = fromHex(hex);
                 copyRgbToForm(form, rgb);
@@ -23693,12 +23861,14 @@
                 const data = simulatedEvent.event;
                 if (data.type !== 'hex') {
                     set(data.type, Optional.none());
+                    colourAnnouncement.cancel();
                 }
                 else {
                     onInvalidHexx(form);
                 }
             };
             const onValidHex = (form, value) => {
+                colourAnnouncement.cancel();
                 onValidHexx(form);
                 const hex = hexColour(value);
                 set('hex', Optional.some(hex.value));
@@ -23719,6 +23889,11 @@
                         hex
                     });
                     updatePreview(form, hex);
+                    // Setting the fields from the hex value or a slider revalidates an invalid field, which is not the user typing in it
+                    const isTyping = Form.getField(form, prop).exists(Focusing.isFocused);
+                    if (isTyping) {
+                        colourAnnouncement.throttle(form, hex);
+                    }
                 });
             };
             const isHexInputEvent = (data) => data.type === 'hex';
@@ -23751,7 +23926,8 @@
                     parts.field('green', FormField.sketch(renderTextField(isRgbaComponent, 'green', greenStrings.label, greenStrings.description, 255))),
                     parts.field('blue', FormField.sketch(renderTextField(isRgbaComponent, 'blue', blueStrings.label, blueStrings.description, 255))),
                     parts.field('hex', FormField.sketch(renderTextField(isHexString, 'hex', hexStrings.label, hexStrings.description, 'ffffff'))),
-                    memPreview.asSpec()
+                    memPreview.asSpec(),
+                    memAnnouncement.asSpec()
                 ],
                 formBehaviours: derive$1([
                     Invalidating.config({
@@ -23760,12 +23936,14 @@
                     config('rgb-form-events', [
                         run$1(validInput, onValidInput),
                         run$1(invalidInput, onInvalidInput),
-                        run$1(validatingInput, onInvalidInput)
+                        run$1(validatingInput, onInvalidInput),
+                        runOnDetached(colourAnnouncement.cancel)
                     ])
                 ])
             })), {
                 apis: {
                     updateHex: (form, hex) => {
+                        colourAnnouncement.cancel();
                         Representing.setValue(form, {
                             hex: hex.value
                         });
@@ -23794,7 +23972,7 @@
             dom: {
                 tag: 'canvas',
                 attributes: {
-                    role: 'presentation'
+                    'aria-label': translate('aria.color.palette')
                 },
                 classes: [getClass('sv-palette-spectrum')]
             }
@@ -23837,7 +24015,6 @@
         const setPaletteThumb = (slider, hex) => {
             const hsv = fromRgb(fromHex(hex));
             Slider.setValue(slider, { x: hsv.saturation, y: 100 - hsv.value });
-            set$9(slider.element, 'aria-valuetext', translate(['Saturation {0}%, Brightness {1}%', hsv.saturation, hsv.value]));
         };
         const factory = (_detail) => {
             const getInitialValue = constant$1({
@@ -23845,9 +24022,6 @@
                 y: 0
             });
             const onChange = (slider, _thumb, value) => {
-                if (!isNumber(value)) {
-                    set$9(slider.element, 'aria-valuetext', translate(['Saturation {0}%, Brightness {1}%', Math.floor(value.x), Math.floor(100 - value.y)]));
-                }
                 emitWith(slider, paletteUpdate, {
                     value
                 });
@@ -23866,8 +24040,7 @@
                 dom: {
                     tag: 'div',
                     attributes: {
-                        'role': 'slider',
-                        'aria-valuetext': translate(['Saturation {0}%, Brightness {1}%', 0, 0])
+                        role: 'presentation'
                     },
                     classes: [getClass('sv-palette')]
                 },
@@ -23906,12 +24079,13 @@
         const factory = (detail) => {
             const rgbForm = rgbFormFactory(translate, getClass, detail.onValidHex, detail.onInvalidHex, tooltipConfig, makeIcon);
             const sbPalette = paletteFactory(translate, getClass);
-            const hueSliderToDegrees = (hue) => (100 - hue) / 100 * 360;
-            const hueDegreesToSlider = (hue) => 100 - (hue / 360) * 100;
+            const hueSliderToDegrees = (hue) => 360 - hue;
+            const hueDegreesToSlider = (hue) => 360 - hue;
             const state = {
                 paletteRgba: Cell(red),
                 paletteHue: Cell(0)
             };
+            const ariaInitialised = Cell(false);
             const memSlider = record(sliderFactory(translate, getClass));
             const memPalette = record(sbPalette.sketch({}));
             const memRgb = record(rgbForm.sketch({}));
@@ -23940,11 +24114,27 @@
                 state.paletteRgba.set(rgba);
                 state.paletteHue.set(hue);
             };
-            const runUpdates = (anyInSystem, hex, hue, updates) => {
-                updateState(hex, hue);
-                each$1(updates, (update) => {
-                    update(anyInSystem, hex, hue);
+            const setAriaValueText = (slider, text) => {
+                child(slider.element, '[role="slider"]').each((spectrum) => {
+                    set$9(spectrum, 'aria-valuetext', text);
                 });
+            };
+            const updateAria = (anyInSystem, hex, hsv) => {
+                ariaInitialised.set(true);
+                const colour = '#' + fromRgba(fromHex(hex)).value;
+                memSlider.getOpt(anyInSystem).each((slider) => {
+                    setAriaValueText(slider, translate(['{0} degrees, Color {1}', Math.round(hsv.hue), colour]));
+                });
+                memPalette.getOpt(anyInSystem).each((palette) => {
+                    setAriaValueText(palette, translate(['Saturation {0}%, Brightness {1}%, Color {2}', Math.round(hsv.saturation), Math.round(hsv.value), colour]));
+                });
+            };
+            const runUpdates = (anyInSystem, hex, hsv, updates) => {
+                updateState(hex, hsv.hue);
+                each$1(updates, (update) => {
+                    update(anyInSystem, hex, hsv.hue);
+                });
+                updateAria(anyInSystem, hex, hsv);
             };
             const onPaletteUpdate = () => {
                 const updates = [updateFields];
@@ -23953,7 +24143,7 @@
                     const oldHue = state.paletteHue.get();
                     const newHsv = hsvColour(oldHue, value.x, (100 - value.y));
                     const newHex = hsvToHex(newHsv);
-                    runUpdates(form, newHex, oldHue, updates);
+                    runUpdates(form, newHex, newHsv, updates);
                 };
             };
             const onSliderUpdate = () => {
@@ -23964,7 +24154,7 @@
                     const oldHsv = fromRgb(oldRgb);
                     const newHsv = hsvColour(hue, oldHsv.saturation, oldHsv.value);
                     const newHex = hsvToHex(newHsv);
-                    runUpdates(form, newHex, hue, updates);
+                    runUpdates(form, newHex, newHsv, updates);
                 };
             };
             const onFieldsUpdate = () => {
@@ -23972,7 +24162,7 @@
                 return (form, simulatedEvent) => {
                     const hex = simulatedEvent.event.hex;
                     const hsv = hexToHsv(hex);
-                    runUpdates(form, hex, hsv.hue, updates);
+                    runUpdates(form, hex, hsv, updates);
                 };
             };
             return {
@@ -23985,6 +24175,12 @@
                 ],
                 behaviours: derive$1([
                     config('colour-picker-events', [
+                        runOnAttached((comp) => {
+                            if (!ariaInitialised.get()) {
+                                const initialHsv = hsvColour(hueSliderToDegrees(0), 0, 100);
+                                updateAria(comp, hsvToHex(initialHsv), initialHsv);
+                            }
+                        }),
                         run$1(fieldsUpdate, onFieldsUpdate()),
                         run$1(paletteUpdate, onPaletteUpdate()),
                         run$1(sliderUpdate, onSliderUpdate())
@@ -24023,6 +24219,8 @@
         'colorcustom.rgb.invalid': 'Numbers only, 0 to 255',
         'colorcustom.rgb.invalidHex': 'Hexadecimal only, 000000 to FFFFFF',
         'aria.color.picker': 'Color Picker',
+        'aria.color.hue': 'Hue',
+        'aria.color.palette': 'Saturation and brightness',
         'aria.input.invalid': 'Invalid input'
     };
     const translate = (providerBackstage) => (key) => {
@@ -25292,14 +25490,32 @@
     };
     const noSizeConversion = (_input) => Optional.none();
     const ratioSizeConversion = (scale, unit) => (size) => convertUnit(size, unit).map((value) => ({ value: value * scale, unit }));
-    const makeRatioConverter = (currentFieldText, otherFieldText) => {
+    const isPixelUnit = (unit) => unit === '' || unit === 'px';
+    // Relative units like % don't scale the same way for width and height, so only pixel sizes are converted
+    const pixelRatioSizeConversion = (scale, unit) => (size) => isPixelUnit(size.unit) ? Optional.some({ value: size.value * scale, unit }) : Optional.none();
+    // Used when the current field is blank, so there's no ratio between the two fields to keep.
+    // The scale converts the current field's size to the other field's size.
+    const makeFallbackRatioConverter = (otherFieldText, fallbackScale) => {
+        const oValue = parseSize(otherFieldText).toOptional().filter((oSize) => isPixelUnit(oSize.unit));
+        return lift2(oValue, fallbackScale, (oSize, scale) => pixelRatioSizeConversion(scale, oSize.unit)).getOr(noSizeConversion);
+    };
+    const makeRatioConverter = (currentFieldText, otherFieldText, fallbackScale = Optional.none()) => {
+        if (isEmpty(trim$1(currentFieldText))) {
+            return makeFallbackRatioConverter(otherFieldText, fallbackScale);
+        }
         const cValue = parseSize(currentFieldText).toOptional();
         const oValue = parseSize(otherFieldText).toOptional();
         return lift2(cValue, oValue, (cSize, oSize) => convertUnit(cSize, oSize.unit).map((val) => oSize.value / val).map((r) => ratioSizeConversion(r, oSize.unit)).getOr(noSizeConversion)).getOr(noSizeConversion);
     };
 
+    // The ratio is width divided by height
+    const isValidRatio = (ratio) => isNumber(ratio) && ratio > 0 && isFinite(ratio);
     const renderSizeInput = (spec, providersBackstage) => {
         let converter = noSizeConversion;
+        // A function ratio is read each time a field gets focus, so the dialog can change it while open
+        const getRatio = () => spec.ratio
+            .map((ratio) => isFunction(ratio) ? ratio() : ratio)
+            .filter(isValidRatio);
         const ratioEvent = generate$6('ratio-event');
         const makeIcon = (iconName) => render$4(iconName, { tag: 'span', classes: ['tox-icon', 'tox-lock-icon__' + iconName] }, providersBackstage.icons);
         const disabled = () => !spec.enabled || providersBackstage.checkUiComponentContext(spec.context).shouldDisable;
@@ -25421,7 +25637,9 @@
                         const optOther = isField1 ? FormCoupledInputs.getField2(component) : FormCoupledInputs.getField1(component);
                         const value1 = optCurrent.map(Representing.getValue).getOr('');
                         const value2 = optOther.map(Representing.getValue).getOr('');
-                        converter = makeRatioConverter(value1, value2);
+                        // Used when the current field is blank: height = width / ratio, width = height * ratio
+                        const fallbackScale = getRatio().map((ratio) => isField1 ? 1 / ratio : ratio);
+                        converter = makeRatioConverter(value1, value2, fallbackScale);
                     })
                 ])
             ])
@@ -25441,10 +25659,7 @@
         const spectrum = Slider.parts.spectrum({
             dom: {
                 tag: 'div',
-                classes: ['tox-slider__rail'],
-                attributes: {
-                    role: 'presentation'
-                }
+                classes: ['tox-slider__rail']
             }
         });
         const thumb = Slider.parts.thumb({
@@ -26306,6 +26521,24 @@
         });
     };
 
+    const urlInputEvents = 'urlinput-events';
+    const suggestionsStatusEvents = 'suggestions-status-events';
+    const suggestionsStatusClass = 'tox-control-wrap__suggestions-status';
+    const noSuggestionsText = 'No suggestions';
+    const oneSuggestionText = '1 suggestion is available';
+    const manySuggestionsText = '{0} suggestions are available';
+    const visuallyHiddenStyles = {
+        'border': '0',
+        'clip': 'rect(0 0 0 0)',
+        'height': '1px',
+        'margin': '-1px',
+        'overflow': 'hidden',
+        'padding': '0',
+        'position': 'absolute',
+        'white-space': 'nowrap',
+        'width': '1px'
+    };
+    const countSuggestions = (tdata) => tdata.fold(constant$1(0), (data) => foldl(values(data.menus), (count, menu) => count + filter$2(menu.items, (item) => item.type === 'item').length, 0));
     const getItems = (fileType, input, urlBackstage) => {
         const urlInputValue = Representing.getValue(input);
         const term = urlInputValue?.meta?.text ?? urlInputValue.value;
@@ -26324,12 +26557,45 @@
                 : history;
         });
     };
+    const withListLabel = (data, label) => deepMerge(data, {
+        menus: {
+            [data.primary]: {
+                dom: {
+                    attributes: { 'aria-label': label }
+                }
+            }
+        }
+    });
     const errorId = generate$6('aria-invalid');
     const renderUrlInput = (spec, backstage, urlBackstage, initialData) => {
         const providersBackstage = backstage.shared.providers;
+        const listLabel = spec.label.map((label) => providersBackstage.translate(label));
         const updateHistory = (component) => {
             const urlEntry = Representing.getValue(component);
             urlBackstage.addToHistory(urlEntry.value, spec.filetype);
+        };
+        const isFeatureOn = urlBackstage.useTypeaheadUrls();
+        const suggestionsStatus = value$2();
+        const suggestionCount = Cell(0);
+        const hasTypedSinceFocus = Cell(false);
+        const getSuggestionsText = (count) => {
+            if (count === 0) {
+                return providersBackstage.translate(noSuggestionsText);
+            }
+            else if (count === 1) {
+                return providersBackstage.translate(oneSuggestionText);
+            }
+            else {
+                return providersBackstage.translate([manySuggestionsText, count]);
+            }
+        };
+        const isZeroBeforeTyping = (count) => count === 0 && !hasTypedSinceFocus.get();
+        const isZeroResultClose = () => suggestionCount.get() === 0;
+        const emptySuggestionsStatus = () => suggestionsStatus.on((status) => Replacing.set(status, []));
+        // No timer: aria-live polite asks the screen reader to wait for a pause in typing
+        const updateSuggestionsStatus = (count) => {
+            suggestionCount.set(count);
+            suggestionsStatus.on((status) => Replacing.set(status, isZeroBeforeTyping(count) ? [] : [text$2(getSuggestionsText(count))]));
         };
         // TODO: Make alloy's typeahead only swallow enter and escape if menu is open
         const typeaheadSpec = {
@@ -26343,6 +26609,8 @@
                 autocorrect: 'off',
                 spellcheck: 'false'
             },
+            listRole: 'listbox',
+            showComboboxRole: isFeatureOn,
             minChars: 0,
             responseTime: 0,
             fetch: (input) => {
@@ -26350,8 +26618,16 @@
                 const tdata = build(items, ItemResponse$1.BUBBLE_TO_SANDBOX, backstage, {
                     isHorizontalMenu: false,
                     search: Optional.none()
-                });
+                }).map((data) => listLabel.fold(() => data, (label) => withListLabel(data, label)));
+                if (isFeatureOn) {
+                    updateSuggestionsStatus(countSuggestions(tdata));
+                }
                 return Future.pure(tdata);
+            },
+            onClose: () => {
+                if (!isZeroResultClose()) {
+                    emptySuggestionsStatus();
+                }
             },
             getHotspot: (comp) => memUrlBox.getOpt(comp),
             onSetValue: (comp, _newValue) => {
@@ -26395,10 +26671,11 @@
                     disabled: () => !spec.enabled || providersBackstage.checkUiComponentContext(spec.context).shouldDisable
                 }),
                 Tabstopping.config({}),
-                config('urlinput-events', 
+                config(urlInputEvents, 
                 // We want to get fast feedback for the link dialog, but not sure about others
                 [
                     run$1(input(), (comp) => {
+                        hasTypedSinceFocus.set(true);
                         const currentValue = get$5(comp.element);
                         const trimmedValue = currentValue.trim();
                         if (trimmedValue !== currentValue) {
@@ -26415,11 +26692,16 @@
                     run$1(postPaste(), (comp) => {
                         emitWith(comp, formChangeEvent, { name: spec.name });
                         updateHistory(comp);
+                    }),
+                    run$1(postBlur(), () => {
+                        emptySuggestionsStatus();
+                        hasTypedSinceFocus.set(false);
                     })
                 ])
             ]),
             eventOrder: {
-                [input()]: ['streaming', 'urlinput-events', 'invalidating']
+                [input()]: ['streaming', urlInputEvents, 'invalidating'],
+                [postBlur()]: ['typeaheadevents', urlInputEvents]
             },
             model: {
                 getDisplayText: (itemData) => itemData.value.trim(),
@@ -26467,6 +26749,29 @@
                 memInvalidIcon.asSpec()
             ]
         });
+        const suggestionsStatusSpec = {
+            dom: {
+                tag: 'div',
+                classes: [suggestionsStatusClass],
+                attributes: {
+                    'role': 'status',
+                    'aria-live': 'polite',
+                    'aria-atomic': 'true'
+                },
+                styles: visuallyHiddenStyles
+            },
+            behaviours: derive$1([
+                Replacing.config({}),
+                config(suggestionsStatusEvents, [
+                    runOnAttached((status) => {
+                        suggestionsStatus.set(status);
+                    }),
+                    runOnDetached(() => {
+                        suggestionsStatus.clear();
+                    })
+                ])
+            ])
+        };
         const optUrlPicker = urlBackstage.getUrlPicker(spec.filetype);
         const browseUrlEvent = generate$6('browser.url.event');
         const memUrlBox = record({
@@ -26474,7 +26779,7 @@
                 tag: 'div',
                 classes: ['tox-control-wrap']
             },
-            components: [pField, memStatus.asSpec()],
+            components: [pField, memStatus.asSpec(), suggestionsStatusSpec],
             behaviours: derive$1([
                 Disabling.config({
                     disabled: () => !spec.enabled || providersBackstage.checkUiComponentContext(spec.context).shouldDisable
@@ -26694,7 +26999,7 @@
                         ...providersBackstage.tooltips.getConfig({
                             tooltipText: '',
                             onShow: (comp) => {
-                                descendant(comp.element, '[data-mce-tooltip]:hover').orThunk(() => search(comp.element))
+                                descendant$1(comp.element, '[data-mce-tooltip]:hover').orThunk(() => search(comp.element))
                                     .each((current) => {
                                     getOpt(current, 'data-mce-tooltip').each((text) => {
                                         Tooltipping.setComponents(comp, providersBackstage.tooltips.getComponents({ tooltipText: text }));
@@ -26705,7 +27010,7 @@
                         mode: 'children-normal',
                         anchor: (comp) => ({
                             type: 'node',
-                            node: descendant(comp.element, '[data-mce-tooltip]:hover')
+                            node: descendant$1(comp.element, '[data-mce-tooltip]:hover')
                                 .orThunk(() => search(comp.element).filter((current) => getOpt(current, 'data-mce-tooltip').isSome())),
                             root: comp.element,
                             layouts: {
@@ -27393,6 +27698,7 @@
         getHistory,
         addToHistory,
         getLinkInformation: () => getLinkInformation(editor),
+        useTypeaheadUrls: () => useTypeaheadUrls(editor) === true,
         getValidationHandler: () => getValidationHandler(editor),
         getUrlPicker: (filetype) => getUrlPicker(editor, filetype)
     });
@@ -27477,7 +27783,7 @@
         console.warn(deprecatedFeatures[feature], new Error().stack);
     };
 
-    const setup$b = (editor, mothership, uiMotherships) => {
+    const setup$d = (editor, mothership, uiMotherships) => {
         const broadcastEvent = (name, evt) => {
             each$1([mothership, ...uiMotherships], (m) => {
                 m.broadcastEvent(name, evt);
@@ -27606,7 +27912,7 @@
         });
     };
 
-    const setup$a = noop;
+    const setup$c = noop;
     const isDocked$1 = never;
     const getBehaviours$1 = constant$1([]);
 
@@ -27614,7 +27920,7 @@
         __proto__: null,
         getBehaviours: getBehaviours$1,
         isDocked: isDocked$1,
-        setup: setup$a
+        setup: setup$c
     });
 
     const toolbarHeightChange = constant$1(generate$6('toolbar-height-change'));
@@ -27709,7 +28015,7 @@
     // Check to see if an element is focused inside the header or inside the sink
     // and if so store the element so we can restore it later
     search(rootElm).orThunk(() => lazySink().toOptional().bind((sink) => search(sink.element)));
-    const setup$9 = (editor, sharedBackstage, lazyHeader) => {
+    const setup$b = (editor, sharedBackstage, lazyHeader) => {
         if (!editor.inline) {
             // If using bottom toolbar then when the editor resizes we need to reset docking
             // otherwise it won't know the original toolbar position has moved
@@ -27871,7 +28177,7 @@
         __proto__: null,
         getBehaviours: getBehaviours,
         isDocked: isDocked,
-        setup: setup$9
+        setup: setup$b
     });
 
     const renderHeader = (spec) => {
@@ -27920,7 +28226,7 @@
                     }),
                     run$1(mouseover(), (comp, se) => {
                         // TODO: Use constants
-                        descendant(comp.element, '.' + "tox-mbtn--active" /* MenuButtonClasses.Active */).each((activeButton) => {
+                        descendant$1(comp.element, '.' + "tox-mbtn--active" /* MenuButtonClasses.Active */).each((activeButton) => {
                             closest$3(se.event.target, '.' + "tox-mbtn" /* MenuButtonClasses.Button */).each((hoveredButton) => {
                                 if (!eq(activeButton, hoveredButton)) {
                                     // Now, find the components, and expand the hovered one, and close the active one
@@ -28101,41 +28407,16 @@
         };
     };
 
-    const setup$8 = (editor) => {
-        const { sidebars } = editor.ui.registry.getAll();
-        // Setup each registered sidebar
-        each$1(keys(sidebars), (name) => {
-            const spec = sidebars[name];
-            const isActive = () => is$1(Optional.from(editor.queryCommandValue('ToggleSidebar')), name);
-            editor.ui.registry.addToggleButton(name, {
-                icon: spec.icon,
-                tooltip: spec.tooltip,
-                onAction: (buttonApi) => {
-                    editor.execCommand('ToggleSidebar', false, name, { skip_focus: true });
-                    buttonApi.setActive(isActive());
-                },
-                onSetup: (buttonApi) => {
-                    buttonApi.setActive(isActive());
-                    const handleToggle = () => buttonApi.setActive(isActive());
-                    editor.on('ToggleSidebar', handleToggle);
-                    return () => {
-                        editor.off('ToggleSidebar', handleToggle);
-                    };
-                },
-                context: 'any'
-            });
-        });
-    };
-    const getApi = (comp) => ({
+    const getApi$1 = (comp) => ({
         element: () => comp.element.dom
     });
-    const makePanels = (parts, panelConfigs) => {
+    const makePanels$1 = (parts, panelConfigs) => {
         const specs = map$2(keys(panelConfigs), (name) => {
             const spec = panelConfigs[name];
             const bridged = getOrDie(createSidebar(spec));
             return {
                 name,
-                getApi,
+                getApi: getApi$1,
                 onSetup: bridged.onSetup,
                 onShow: bridged.onShow,
                 onHide: bridged.onHide,
@@ -28165,23 +28446,23 @@
             });
         });
     };
-    const makeSidebar = (panelConfigs, sizeConstraints, eventDispatcher) => SlotContainer.sketch((parts) => ({
+    const makeSidebar$1 = (panelConfigs, sizeConstraints, eventDispatcher) => SlotContainer.sketch((parts) => ({
         dom: {
             tag: 'div',
             classes: ['tox-sidebar__pane-container']
         },
         components: [
             makeSidebarResizeHandle(sizeConstraints, eventDispatcher),
-            ...makePanels(parts, panelConfigs)
+            ...makePanels$1(parts, panelConfigs)
         ],
         slotBehaviours: SimpleBehaviours.unnamedEvents([
             runOnAttached((slotContainer) => SlotContainer.hideAllSlots(slotContainer))
         ])
     }));
-    const setSidebar = (sidebar, panelConfigs, showSidebar, sizeConstraints, eventDispatcher) => {
+    const setSidebar$1 = (sidebar, panelConfigs, showSidebar, sizeConstraints, eventDispatcher) => {
         const optSlider = Composing.getCurrent(sidebar);
         optSlider.each((slider) => {
-            Replacing.set(slider, [makeSidebar(panelConfigs, sizeConstraints, eventDispatcher)]);
+            Replacing.set(slider, [makeSidebar$1(panelConfigs, sizeConstraints, eventDispatcher)]);
             // Show the default sidebar
             const configKey = showSidebar?.toLowerCase();
             if (isString(configKey) && has$2(panelConfigs, configKey)) {
@@ -28198,7 +28479,7 @@
     const updateSidebarRoleOnToggle = (sidebar, sidebarState) => {
         set$9(sidebar, 'role', sidebarState);
     };
-    const toggleSidebar = (sidebar, name) => {
+    const toggleSidebar$1 = (sidebar, name) => {
         const optSlider = Composing.getCurrent(sidebar);
         optSlider.each((slider) => {
             const optSlotContainer = Composing.getCurrent(slider);
@@ -28225,13 +28506,7 @@
             });
         });
     };
-    const closeSidebar = (sidebar) => {
-        Composing.getCurrent(sidebar).each((slider) => {
-            Sliding.immediateShrink(slider);
-            updateSidebarRoleOnToggle(sidebar.element, "presentation" /* SidebarStateRoleAttr.Shrunk */);
-        });
-    };
-    const whichSidebar = (sidebar) => {
+    const whichSidebar$1 = (sidebar) => {
         const optSlider = Composing.getCurrent(sidebar);
         return optSlider.bind((slider) => {
             const sidebarOpen = Sliding.isGrowing(slider) || Sliding.hasGrown(slider);
@@ -28247,7 +28522,7 @@
     const fixSize = generate$6('FixSizeEvent');
     const autoSize = generate$6('AutoSizeEvent');
     const sidebarContentChanged = generate$6('SidebarContentChanged');
-    const renderSidebar = (spec) => ({
+    const renderSidebar$1 = (spec) => ({
         uid: spec.uid,
         dom: {
             tag: 'div',
@@ -28419,7 +28694,7 @@
             return false;
         }
     };
-    const setup$7 = (editor, lazyThrobber, sharedBackstage) => {
+    const setup$a = (editor, lazyThrobber, sharedBackstage) => {
         const throbberState = Cell(false);
         const timer = value$2();
         const stealFocus = (e) => {
@@ -28824,6 +29099,160 @@
         }
     });
 
+    var global$1 = tinymce.util.Tools.resolve('tinymce.util.VK');
+
+    // Key codes, matched the same way as the editor's shortcut handling matches them
+    const F10 = 121;
+    const Zero = 48;
+    const toolbarSelector = '.tox-toolbar-overlord, .tox-toolbar';
+    const dialogSelector = '.tox-dialog';
+    const nestedEscapeSelector = '.tox-toolbar__overflow, input';
+    const paneSelector = '.tox-view__pane';
+    const fallbackSelector = [
+        'a[href]:not([tabindex="-1"])',
+        'button:not([disabled])',
+        'input:not([disabled]):not([type="hidden"])',
+        'select:not([disabled])',
+        'textarea:not([disabled])',
+        '[tabindex]:not([tabindex="-1"])'
+    ].join(', ');
+    const hasNoOtherModifier = (event) => !event.ctrlKey && !event.metaKey && !event.shiftKey;
+    const isPassedShortcut = (event) => event.altKey && hasNoOtherModifier(event) && (event.keyCode === F10 || event.keyCode === Zero);
+    const isPlainEscape = (event) => event.keyCode === global$1.ESC && !event.altKey && hasNoOtherModifier(event);
+    const hasFrame = (node) => {
+        const elm = SugarElement.fromDom(node);
+        return isTag('iframe')(elm) || (isElement$1(elm) && descendant(elm, 'iframe'));
+    };
+    // Most changes in a view don't add or remove a frame, so skip looking for frames after those
+    const isFrameMutation = (record) => exists(from(record.addedNodes), hasFrame) || exists(from(record.removedNodes), hasFrame);
+    // A cross-origin frame has no readable document, so its key presses stay inside it
+    const getFrameDoc = (frame) => Optional.from(frame.dom.contentDocument);
+    const setup$9 = (editor, view) => {
+        const editorContainer = SugarElement.fromDom(editor.getContainer());
+        const returnTarget = value$2();
+        const frameBindings = new Map();
+        const dialogCloseTimer = value$2();
+        const bindKeys = (scope, getTarget) => {
+            const remember = (event) => {
+                const target = getTarget(event);
+                if (isHTMLElement(target)) {
+                    returnTarget.set(target);
+                }
+            };
+            const focusIn = bind$1(scope, 'focusin', remember);
+            const keyDown = bind$1(scope, 'keydown', (event) => {
+                if (isPassedShortcut(event.raw)) {
+                    remember(event);
+                    editor.dispatch('keydown', event.raw);
+                }
+            });
+            return {
+                unbind: () => {
+                    focusIn.unbind();
+                    keyDown.unbind();
+                }
+            };
+        };
+        // Key presses inside a frame stay in the frame's document. The frame can load a new document while the view
+        // is open, so listen in its document again each time it loads.
+        const bindFrame = (frame) => {
+            const keys = unbindable();
+            const bindDoc = () => {
+                keys.clear();
+                getFrameDoc(frame).each((doc) => keys.set(bindKeys(SugarElement.fromDom(doc), constant$1(frame))));
+            };
+            bindDoc();
+            const load = bind$1(frame, 'load', bindDoc);
+            return {
+                unbind: () => {
+                    load.unbind();
+                    keys.clear();
+                }
+            };
+        };
+        // Moving focus into a frame fires no focus event on the frame element, and only blurs the window when focus came
+        // from the page itself. So rather than wait for focus, listen in every frame while it's in the view.
+        const syncFrames = () => {
+            const frames = descendants(view, 'iframe');
+            frameBindings.forEach((unbinder, frame) => {
+                if (!exists(frames, (current) => current.dom === frame)) {
+                    unbinder.unbind();
+                    frameBindings.delete(frame);
+                }
+            });
+            each$1(frames, (frame) => {
+                if (!frameBindings.has(frame.dom)) {
+                    frameBindings.set(frame.dom, bindFrame(frame));
+                }
+            });
+        };
+        const isEditorContainer = (elm) => eq(elm, editorContainer);
+        // Escape inside the sliding drawer or a number input is handled by the toolbar first: the drawer closes, and the input steps out
+        const isInToolbar = (target) => !contains(view, target)
+            && !closest$1(target, nestedEscapeSelector, isEditorContainer)
+            && closest$1(target, toolbarSelector, isEditorContainer);
+        const tryFocus = (target) => {
+            focus$4(target);
+            return hasFocus(target);
+        };
+        // Prefer the view's own content over its header buttons when nothing in the view has been focused yet.
+        // Some matches can't take focus (hidden, or a tabindex on a disabled control), so try each in turn.
+        const focusFirst = () => {
+            const paneCandidates = descendant$1(view, paneSelector)
+                .map((pane) => descendants(pane, fallbackSelector))
+                .getOr([]);
+            return exists(paneCandidates, tryFocus) || exists(descendants(view, fallbackSelector), tryFocus);
+        };
+        const focusView = () => returnTarget.get().filter(inBody).exists(tryFocus)
+            || focusFirst();
+        const viewBindings = bindKeys(view, (event) => event.target);
+        syncFrames();
+        const frameObserver = new MutationObserver((records) => {
+            if (exists(records, isFrameMutation)) {
+                syncFrames();
+            }
+        });
+        frameObserver.observe(view.dom, { childList: true, subtree: true });
+        // Capture runs before the toolbar's own Escape handling, which would focus the hidden editor.
+        // If nothing in the view can take focus, the toolbar handles Escape as it normally does.
+        const escapeBinding = capture(editorContainer, 'keydown', (event) => {
+            if (isPlainEscape(event.raw) && isInToolbar(event.target) && focusView()) {
+                event.kill();
+            }
+        });
+        const clearDialogCloseTimer = () => {
+            dialogCloseTimer.on(clearTimeout);
+            dialogCloseTimer.clear();
+        };
+        // Closing the last dialog focuses the editor, which is hidden while the view is open, so focus is lost.
+        // Wait for that to happen, then return focus to the view unless it's already there or in another dialog.
+        const onCloseWindow = () => {
+            clearDialogCloseTimer();
+            dialogCloseTimer.set(window.setTimeout(() => {
+                dialogCloseTimer.clear();
+                const isFocusKept = search(view).isSome()
+                    || active$1().exists((active) => closest$1(active, dialogSelector));
+                if (!isFocusKept) {
+                    focusView();
+                }
+            }, 0));
+        };
+        editor.on('CloseWindow', onCloseWindow);
+        const destroy = () => {
+            viewBindings.unbind();
+            frameObserver.disconnect();
+            frameBindings.forEach((unbinder) => unbinder.unbind());
+            frameBindings.clear();
+            escapeBinding.unbind();
+            editor.off('CloseWindow', onCloseWindow);
+            clearDialogCloseTimer();
+            returnTarget.clear();
+        };
+        return {
+            destroy
+        };
+    };
+
     const makeViews = (parts, viewConfigs, providers) => {
         return mapToArray(viewConfigs, (config, name) => {
             const internalViewConfig = getOrDie(createView(config));
@@ -28883,6 +29312,9 @@
     const runOnHide = (slotContainer, name) => runOnPaneWithInstanceApi(slotContainer, name, View.getOnHide);
     const factory$1 = (detail, spec) => {
         let viewConfigs = {};
+        // Only a view that keeps the toolbar needs the toolbar shortcuts and focus handling
+        const viewKeyboard = destroyable();
+        detail.editor.on('remove', viewKeyboard.clear);
         const setViews = (comp, configs) => {
             viewConfigs = configs;
             Replacing.set(comp, [makeSlotContainer(configs, spec.backstage.shared.providers)]);
@@ -28896,11 +29328,17 @@
                 const isTogglingCurrentView = optCurrentSlotName.exists((current) => name === current);
                 const exists = SlotContainer.getSlot(slotContainer, name).isSome();
                 if (exists) {
+                    viewKeyboard.clear();
                     SlotContainer.hideAllSlots(slotContainer);
                     if (!isTogglingCurrentView) {
-                        hideMainView(viewConfigs[name]?.keepToolbar === true);
+                        const keepToolbar = viewConfigs[name]?.keepToolbar === true;
+                        hideMainView(keepToolbar);
                         showContainer(comp);
                         SlotContainer.showSlot(slotContainer, name);
+                        // Set up before the view shows its content, so its first focus is recorded
+                        if (keepToolbar) {
+                            SlotContainer.getSlot(slotContainer, name).each((view) => viewKeyboard.set(setup$9(detail.editor, view.element)));
+                        }
                         runOnShow(slotContainer, name);
                     }
                     else {
@@ -28944,7 +29382,8 @@
         factory: factory$1,
         name: 'silver.ViewWrapper',
         configFields: [
-            required$1('backstage')
+            required$1('backstage'),
+            required$1('editor')
         ],
         apis: {
             setViews: (apis, comp, views) => apis.setViews(comp, views),
@@ -28973,7 +29412,7 @@
             });
         };
         const setSidebarWrapHidden = (editorContainer, hidden) => {
-            descendant(editorContainer, '.tox-sidebar-wrap').each((wrap) => {
+            descendant$1(editorContainer, '.tox-sidebar-wrap').each((wrap) => {
                 setHidden(wrap, hidden);
             });
         };
@@ -28982,13 +29421,13 @@
                 return parts$g.getPart(comp, detail, 'socket');
             },
             setSidebar: (comp, panelConfigs, showSidebar, sizeConstraints, eventDispatcher) => {
-                parts$g.getPart(comp, detail, 'sidebar').each((sidebar) => setSidebar(sidebar, panelConfigs, showSidebar, sizeConstraints, eventDispatcher));
+                parts$g.getPart(comp, detail, 'sidebar').each((sidebar) => setSidebar$1(sidebar, panelConfigs, showSidebar, sizeConstraints, eventDispatcher));
             },
             toggleSidebar: (comp, name) => {
-                parts$g.getPart(comp, detail, 'sidebar').each((sidebar) => toggleSidebar(sidebar, name));
+                parts$g.getPart(comp, detail, 'sidebar').each((sidebar) => toggleSidebar$1(sidebar, name));
             },
             whichSidebar: (comp) => {
-                return parts$g.getPart(comp, detail, 'sidebar').bind(whichSidebar).getOrNull();
+                return parts$g.getPart(comp, detail, 'sidebar').bind(whichSidebar$1).getOrNull();
             },
             getHeader: (comp) => {
                 return parts$g.getPart(comp, detail, 'header');
@@ -29078,7 +29517,6 @@
                     const element = editorContainer.element;
                     setStatusbarHidden(element, !keepToolbar);
                     if (keepToolbar) {
-                        parts$g.getPart(comp, detail, 'sidebar').each(closeSidebar);
                         add$2(element, keepToolbarClass);
                         setHidden(element, false);
                         setSidebarWrapHidden(element, true);
@@ -29234,7 +29672,7 @@
     });
     const partSidebar = partType$1.optional({
         factory: {
-            sketch: renderSidebar
+            sketch: renderSidebar$1
         },
         name: 'sidebar',
         schema: [
@@ -29255,7 +29693,8 @@
         factory: ViewWrapper,
         name: 'viewWrapper',
         schema: [
-            required$1('backstage')
+            required$1('backstage'),
+            required$1('editor')
         ]
     });
     const renderEditorContainer = (spec) => ({
@@ -29360,7 +29799,7 @@
         edit: { title: 'Edit', items: 'undo redo | cut copy paste pastetext | selectall | searchreplace' },
         view: { title: 'View', items: 'code suggestededits revisionhistory | visualaid visualchars visualblocks | spellchecker | preview fullscreen | showcomments' },
         insert: { title: 'Insert', items: 'image video link media addcomment pageembed inserttemplate codesample inserttable accordion math | charmap emoticons hr | pagebreak nonbreaking anchor tableofcontents footnotes | mergetags | insertdatetime' },
-        format: { title: 'Format', items: 'bold italic underline strikethrough superscript subscript codeformat | styles blocks fontfamily fontsize align lineheight | forecolor backcolor | language | removeformat' },
+        format: { title: 'Format', items: 'bold italic underline strikethrough superscript subscript codeformat | styles blocks fontfamily fontsize align lineheight | numlist bullist | forecolor backcolor | language | removeformat' },
         tools: { title: 'Tools', items: 'tinymceai-chat tinymceai-review tinymceai-quickactions aidialog aishortcuts | spellchecker spellcheckerlanguage | autocorrect capitalization | a11ycheck code typography wordcount addtemplate' },
         table: { title: 'Table', items: 'inserttable | cell row column | advtablesort | tableprops deletetable' },
         help: { title: 'Help', items: 'help' }
@@ -29758,7 +30197,7 @@
                 mainOpt.each((c) => emitWith(c, updateMenuIcon, { icon }));
             },
             setIconFill: (id, value) => applyBoth((c) => {
-                descendant(c.element, `svg path[class="${id}"], rect[class="${id}"]`).each((underlinePath) => {
+                descendant$1(c.element, `svg path[class="${id}"], rect[class="${id}"]`).each((underlinePath) => {
                     set$9(underlinePath, 'fill', value);
                 });
             }),
@@ -29914,7 +30353,7 @@
     const contextFormInputSelector = '.tox-toolbar-slider__input,.tox-toolbar-textfield';
     const focusIn = (contextbar) => {
         InlineView.getContent(contextbar).each((comp) => {
-            descendant(comp.element, contextFormInputSelector).fold(() => Keying.focusIn(comp), focus$4);
+            descendant$1(comp.element, contextFormInputSelector).fold(() => Keying.focusIn(comp), focus$4);
         });
     };
     // TODO: Is this really the best way to move focus out of the input when it gets disabled #TINY-11527
@@ -30413,8 +30852,6 @@
             getSubmenuItems: () => menuItems.items.validateItems(menuItems.getStyleItems())
         });
     };
-
-    var global$1 = tinymce.util.Tools.resolve('tinymce.util.VK');
 
     const createBespokeNumberInput = (editor, backstage, spec, btnName) => {
         let currentComp = Optional.none();
@@ -31048,7 +31485,7 @@
         // In UiRefs, dialogUi and popupUi refer to the same thing if ui_mode: combined
         attachSystem(uiRoot, uiRefs.dialogUi.mothership);
     };
-    const render$1 = (editor, uiRefs, rawUiConfig, backstage, args) => {
+    const render$1 = (editor, uiRefs, rawUiConfig, backstage, sidebarStrategy, args) => {
         const { mainUi, uiMotherships } = uiRefs;
         const lastToolbarWidth = Cell(0);
         const outerContainer = mainUi.outerContainer;
@@ -31059,7 +31496,7 @@
         attachSystemAfter(eTargetNode, mainUi.mothership);
         attachUiMotherships(editor, uiRoot, uiRefs);
         editor.on('PostRender', () => {
-            OuterContainer.setSidebar(outerContainer, rawUiConfig.sidebar, getSidebarShow(editor), {
+            sidebarStrategy.setSidebar(rawUiConfig.sidebar, getSidebarShow(editor), {
                 minWidth: getSidebarMinWidth(editor),
                 maxWidth: getSidebarMaxWidth(editor)
             }, editor);
@@ -31089,13 +31526,12 @@
         }
         setupEventsForUi(editor, uiRefs);
         editor.addCommand('ToggleSidebar', (_ui, value) => {
-            OuterContainer.toggleSidebar(outerContainer, value);
+            sidebarStrategy.toggleSidebar(value);
             fireToggleSidebar(editor);
         });
-        editor.addQueryValueHandler('ToggleSidebar', () => OuterContainer.whichSidebar(outerContainer) ?? '');
+        editor.addQueryValueHandler('ToggleSidebar', () => sidebarStrategy.whichSidebar() ?? '');
         editor.addCommand('ToggleView', (_ui, value, args) => {
             const skipFocus = args?.skip_focus === true;
-            const sidebarBefore = OuterContainer.whichSidebar(outerContainer);
             if (OuterContainer.toggleView(outerContainer, value, skipFocus)) {
                 const target = outerContainer.element;
                 mainUi.mothership.broadcastOn([dismissPopups()], { target });
@@ -31109,9 +31545,6 @@
                     }
                     editor.nodeChanged();
                     OuterContainer.refreshToolbar(outerContainer);
-                }
-                if (sidebarBefore !== OuterContainer.whichSidebar(outerContainer)) {
-                    fireToggleSidebar(editor);
                 }
                 fireToggleView(editor);
             }
@@ -31539,7 +31972,7 @@
             elementLoad.clear();
         });
     };
-    const render = (editor, uiRefs, rawUiConfig, backstage, args) => {
+    const render = (editor, uiRefs, rawUiConfig, backstage, _sidebarStrategy, args) => {
         const { mainUi } = uiRefs;
         // This is used to store the reference to the header part of OuterContainer, which is
         // *not* created by this module. This reference is used to make sure that we only bind
@@ -31830,7 +32263,7 @@
                 Keying.config({
                     mode: 'special',
                     onEnter: (comp) => {
-                        const focussableInputOpt = descendant(comp.element, 'input');
+                        const focussableInputOpt = descendant$1(comp.element, 'input');
                         return focussableInputOpt.fold(Optional.none, (focussableInput) => {
                             focus$4(focussableInput);
                             return Optional.some(true);
@@ -31844,7 +32277,7 @@
         const editorOffCell = Cell(noop);
         const controlLifecycleHandlers = [
             onControlAttached({
-                onBeforeSetup: (comp) => descendant(comp.element, 'input').each(focus$4),
+                onBeforeSetup: (comp) => descendant$1(comp.element, 'input').each(focus$4),
                 onSetup: ctx.onSetup,
                 getApi
             }, editorOffCell),
@@ -32030,7 +32463,7 @@
                     onControlAttached({
                         onSetup: ctx.onSetup,
                         getApi: (comp) => {
-                            const closestFocussableOpt = ancestor$1(comp.element, '.tox-toolbar').bind((toolbar) => descendant(toolbar, 'button:enabled'));
+                            const closestFocussableOpt = ancestor$1(comp.element, '.tox-toolbar').bind((toolbar) => descendant$1(toolbar, 'button:enabled'));
                             return closestFocussableOpt.fold(() => getFormParentApi(comp, valueState), (closestFocussable) => getFormParentApi(comp, valueState, closestFocussable));
                         },
                         onBeforeSetup: Keying.focusIn
@@ -32138,7 +32571,7 @@
     };
     const getVerticalBounds = (editor, contentAreaBox, viewportBounds, isToolbarLocationTop, toolbarType, margin) => {
         const container = SugarElement.fromDom(editor.getContainer());
-        const header = descendant(container, '.tox-editor-header').getOr(container);
+        const header = descendant$1(container, '.tox-editor-header').getOr(container);
         const headerBox = box$1(header);
         const isToolbarBelowContentArea = headerBox.y >= contentAreaBox.bottom;
         const isToolbarAbove = isToolbarLocationTop && !isToolbarBelowContentArea;
@@ -32957,7 +33390,6 @@
     const registerCommandButtons = (editor) => {
         global$2.each([
             { name: 'copy', text: 'Copy', action: 'Copy', icon: 'copy', context: 'any' },
-            { name: 'help', text: 'Help', action: 'mceHelp', icon: 'help', shortcut: 'Alt+0', context: 'any' },
             { name: 'selectall', text: 'Select all', action: 'SelectAll', icon: 'select-all', shortcut: 'Meta+A', context: 'any' },
             { name: 'newdocument', text: 'New document', action: 'mceNewDocument', icon: 'new-document' },
             { name: 'print', text: 'Print', action: 'mcePrint', icon: 'print', shortcut: 'Meta+P', context: 'any' },
@@ -33118,7 +33550,7 @@
         registerMenuItems(editor);
     };
 
-    const setup$6 = (editor, backstage) => {
+    const setup$8 = (editor, backstage) => {
         register$9(editor);
         register$3(editor);
         register$7(editor, backstage);
@@ -33488,7 +33920,7 @@
             return anchorType;
         }
     };
-    const setup$5 = (editor, lazySink, backstage) => {
+    const setup$7 = (editor, lazySink, backstage) => {
         const detection = detect$1();
         const isTouch = detection.deviceType.isTouch;
         const contextmenu = build$1(InlineView.sketch({
@@ -33612,7 +34044,7 @@
             touchstart: ['dragging', 'alloy.base.behaviour']
         }
     }));
-    const setup$4 = (editor, sink) => {
+    const setup$6 = (editor, sink) => {
         const tlTds = Cell([]);
         const brTds = Cell([]);
         const isVisible = Cell(false);
@@ -33709,6 +34141,348 @@
                 finishCell.clear();
             });
         }
+    };
+
+    const isBottomLeft = (origin) => origin === 'bottom-left';
+    const isLeftPositioned = (origin) => isBottomLeft(origin);
+
+    const delta = (start, end) => ({ deltaX: end.x - start.x, deltaY: end.y - start.y });
+    /**
+     * Calculates element position relative to viewport based on origin point.
+     * Returns distance from left/right edge horizontally and top/bottom edge vertically.
+     */
+    const position = (element, viewport, origin) => {
+        const elementRight = element.x + element.width;
+        element.y + element.height;
+        return {
+            x: Math.round(isLeftPositioned(origin) ? element.x : viewport.width - elementRight),
+            y: Math.round(element.y )
+        };
+    };
+    /**
+     * This function calculates the min/max coordinates the mouse cursor can move to during a drag,
+     * ensuring the element stays within the specified positioning boundaries (upperLeftCorner and bottomRightCorner).
+     *
+     * @param element - Current position and size of the draggable element
+     * @param startMousePosition - Initial mouse position when drag started (grab point)
+     * @param constraints - Positioning boundaries for the element
+     * @param constraints.upperLeftCorner - Top-left boundary for element positioning
+     * @param constraints.bottomRightCorner - Bottom-right boundary for element positioning
+     * @param allowedOverflow - Optional overflow amount in pixels for horizontal and vertical axes (default: {horizontal: 0, vertical: 0}). This allows part of the element to go outside the boundaries.
+     * @returns Boundaries object with min/max coordinates for the mouse cursor during drag
+     *
+     */
+    const boundaries = (element, startMousePosition, constraints, allowedOverflow) => {
+        const { upperLeftCorner, bottomRightCorner } = constraints;
+        const elementRight = element.x + element.width;
+        const elementBottom = element.y + element.height;
+        return {
+            x: {
+                min: Math.ceil(upperLeftCorner.x + (startMousePosition.x - element.x)) - allowedOverflow.horizontal,
+                max: Math.floor(bottomRightCorner.x - (elementRight - startMousePosition.x)) + allowedOverflow.horizontal
+            },
+            y: {
+                min: Math.ceil(upperLeftCorner.y + (startMousePosition.y - element.y)) - allowedOverflow.vertical,
+                max: Math.floor(bottomRightCorner.y - (elementBottom - startMousePosition.y)) + allowedOverflow.vertical
+            }
+        };
+    };
+
+    const getTransform = (shift) => `translate3d(${shift.x}px, ${shift.y}px, 0px)`;
+    const normalizePosition = (position) => ({
+        x: isNumber(position.x) ? `${position.x}px` : position.x,
+        y: isNumber(position.y) ? `${position.y}px` : position.y
+    });
+    const getPosition = (position, allowedOverflow, origin, size) => {
+        const { x, y } = size.fold(constant$1(position), ({ width, height }) => {
+            let x = position.x;
+            let y = position.y;
+            if (allowedOverflow.horizontal < 1) {
+                let visibleWidth;
+                if (allowedOverflow.horizontal > 0) {
+                    const multiplier = (1 - allowedOverflow.horizontal).toFixed(2);
+                    visibleWidth = `${width} * ${multiplier}`;
+                }
+                else {
+                    visibleWidth = `${width}`;
+                }
+                x = `min( ${position.x}, calc( 100% - ${visibleWidth} ) )`;
+            }
+            if (allowedOverflow.vertical < 1) {
+                let visibleHeight;
+                if (allowedOverflow.vertical > 0) {
+                    const multiplier = (1 - allowedOverflow.vertical).toFixed(2);
+                    visibleHeight = `${height} * ${multiplier}`;
+                }
+                else {
+                    visibleHeight = `${height}`;
+                }
+                y = `min( ${position.y}, calc( 100% - ${visibleHeight} ) )`;
+            }
+            return { x, y };
+        });
+        {
+            return { top: y, right: x };
+        }
+    };
+    const getPositioningStyles = (shift, position, origin, allowedOverflow, isDragging, declaredSize) => isDragging ?
+        { transform: getTransform(shift), ...getPosition(normalizePosition(position), allowedOverflow, origin, declaredSize) }
+        : getPosition(normalizePosition(position), allowedOverflow, origin, declaredSize);
+
+    const DRAGGING_CLASS = 'tox-floating-sidebar--dragging';
+    const setupSidebarDragging = (config$1) => {
+        const shift = Cell({ x: 0, y: 0 });
+        const position$1 = Cell(config$1.initialPosition);
+        const isDragging = Cell(false);
+        const dragStartElement = value$2();
+        const lastMousePosition = Cell({ x: 0, y: 0 });
+        const boundaries$1 = Cell({ x: { min: 0, max: 0 }, y: { min: 0, max: 0 } });
+        const appliedStyles = Cell({});
+        const getViewport = config$1.getViewport ?? getBounds$1;
+        const applyStyles = (component) => {
+            const styles = getPositioningStyles(shift.get(), position$1.get(), config$1.origin, config$1.allowedOverflow, isDragging.get(), Optional.from(config$1.declaredSize));
+            const cleared = map$1(appliedStyles.get(), () => Optional.none());
+            const applied = map$1(styles, (value) => Optional.some(value));
+            setOptions(component.element, { ...cleared, ...applied });
+            isDragging.get() ? add$2(component.element, DRAGGING_CLASS) : remove$3(component.element, DRAGGING_CLASS);
+            appliedStyles.set(styles);
+        };
+        const stopDragging = (component) => {
+            isDragging.set(false);
+            config$1.onDragEnd?.();
+            shift.set({ x: 0, y: 0 });
+            const rect = component.element.dom.getBoundingClientRect();
+            const viewport = getViewport();
+            position$1.set(position(rect, viewport, config$1.origin));
+            applyStyles(component);
+        };
+        return config('floating-sidebar-drag', [
+            runOnAttached((component) => applyStyles(component)),
+            run$1(pointerdown(), (component, simulatedEvent) => {
+                const event = simulatedEvent.event;
+                const isComponentRoot = (element) => eq(element, component.element);
+                if (!closest$1(event.target, config$1.handleSelector, isComponentRoot)) {
+                    return;
+                }
+                isDragging.set(true);
+                config$1.onDragStart?.();
+                dragStartElement.set(event.target);
+                event.target.dom.setPointerCapture(event.raw.pointerId);
+                const mousePosition = { x: Math.round(event.raw.clientX), y: Math.round(event.raw.clientY) };
+                lastMousePosition.set(mousePosition);
+                const draggableRect = component.element.dom.getBoundingClientRect();
+                const allowedOverflowPixels = {
+                    horizontal: Math.round(draggableRect.width * config$1.allowedOverflow.horizontal),
+                    vertical: Math.round(draggableRect.height * config$1.allowedOverflow.vertical)
+                };
+                const viewport = getViewport();
+                const constraints = {
+                    upperLeftCorner: { x: 0, y: 0 },
+                    bottomRightCorner: { x: viewport.width, y: viewport.height }
+                };
+                boundaries$1.set(boundaries(draggableRect, mousePosition, constraints, allowedOverflowPixels));
+                applyStyles(component);
+            }),
+            run$1(pointermove(), (component, simulatedEvent) => {
+                if (isDragging.get()) {
+                    simulatedEvent.event.prevent(); // Prevents text selection while dragging on Safari
+                    const raw = simulatedEvent.event.raw;
+                    const currentPointerPosition = {
+                        x: clamp(Math.round(raw.clientX), boundaries$1.get().x.min, boundaries$1.get().x.max),
+                        y: clamp(Math.round(raw.clientY), boundaries$1.get().y.min, boundaries$1.get().y.max)
+                    };
+                    const { deltaX, deltaY } = delta(lastMousePosition.get(), currentPointerPosition);
+                    lastMousePosition.set(currentPointerPosition);
+                    const { x, y } = shift.get();
+                    shift.set({ x: x + deltaX, y: y + deltaY });
+                    applyStyles(component);
+                }
+            }),
+            run$1(pointerup(), (component, simulatedEvent) => {
+                if (isDragging.get()) {
+                    dragStartElement.get().each((element) => element.dom.releasePointerCapture(simulatedEvent.event.raw.pointerId));
+                    stopDragging(component);
+                }
+            }),
+            /*
+              This is a workaround for a chromium bug where lostpointercapture is fired without a preceding pointerup
+              See: https://issues.chromium.org/issues/489633223
+            */
+            run$1(lostpointercapture(), (component) => {
+                if (isDragging.get()) {
+                    stopDragging(component);
+                }
+            })
+        ]);
+    };
+
+    const openClass = 'tox-floating-sidebar--open';
+    const getApi = (comp) => ({
+        element: () => comp.element.dom
+    });
+    const makePanels = (parts, panelConfigs) => {
+        const specs = map$2(keys(panelConfigs), (name) => {
+            const spec = panelConfigs[name];
+            const bridged = getOrDie(createSidebar(spec));
+            return {
+                name,
+                getApi,
+                onSetup: bridged.onSetup,
+                onShow: bridged.onShow,
+                onHide: bridged.onHide
+            };
+        });
+        return map$2(specs, (spec) => {
+            const editorOffCell = Cell(noop);
+            return parts.slot(spec.name, {
+                dom: {
+                    tag: 'div',
+                    classes: ['tox-floating-sidebar__pane']
+                },
+                behaviours: SimpleBehaviours.unnamedEvents([
+                    onControlAttached(spec, editorOffCell),
+                    onControlDetached(spec, editorOffCell),
+                    run$1(slotVisibility(), (sidepanel, se) => {
+                        const data = se.event;
+                        const optSidePanelSpec = find$5(specs, (config) => config.name === data.name);
+                        optSidePanelSpec.each((sidePanelSpec) => {
+                            const handler = data.visible ? sidePanelSpec.onShow : sidePanelSpec.onHide;
+                            handler(sidePanelSpec.getApi(sidepanel));
+                        });
+                    })
+                ])
+            });
+        });
+    };
+    const makeSidebar = (panelConfigs) => SlotContainer.sketch((parts) => ({
+        dom: {
+            tag: 'div',
+            classes: ['tox-floating-sidebar__pane-container']
+        },
+        components: makePanels(parts, panelConfigs),
+        slotBehaviours: SimpleBehaviours.unnamedEvents([
+            runOnAttached((slotContainer) => SlotContainer.hideAllSlots(slotContainer))
+        ])
+    }));
+    const setSidebar = (sidebar, panelConfigs, showSidebar) => {
+        Replacing.set(sidebar, [makeSidebar(panelConfigs)]);
+        // Show the default sidebar
+        const configKey = showSidebar?.toLowerCase();
+        if (isString(configKey) && has$2(panelConfigs, configKey)) {
+            Composing.getCurrent(sidebar).each((slotContainer) => {
+                SlotContainer.showSlot(slotContainer, configKey);
+                Toggling.on(sidebar);
+            });
+        }
+    };
+    const toggleSidebar = (sidebar, name) => {
+        Composing.getCurrent(sidebar).each((slotContainer) => {
+            const isClosing = Toggling.isOn(sidebar) && SlotContainer.isShowing(slotContainer, name);
+            SlotContainer.hideAllSlots(slotContainer);
+            if (isClosing) {
+                Toggling.off(sidebar);
+            }
+            else {
+                SlotContainer.showSlot(slotContainer, name);
+                Toggling.on(sidebar);
+            }
+        });
+    };
+    const whichSidebar = (sidebar) => {
+        if (!Toggling.isOn(sidebar)) {
+            return Optional.none();
+        }
+        return Composing.getCurrent(sidebar).bind((slotContainer) => find$5(SlotContainer.getSlotNames(slotContainer), (name) => SlotContainer.isShowing(slotContainer, name)));
+    };
+    const renderSidebar = (eventDispatcher) => ({
+        dom: {
+            tag: 'div',
+            classes: ['tox-floating-sidebar']
+        },
+        components: [
+        // this will be replaced on setSidebar
+        ],
+        behaviours: derive$1([
+            Replacing.config({}),
+            Composing.config({
+                find: (comp) => {
+                    const children = Replacing.contents(comp);
+                    return head(children);
+                }
+            }),
+            Toggling.config({ toggleClass: openClass }),
+            setupSidebarDragging({
+                // TODO: TINYMCE-15379
+                initialPosition: {
+                    x: 'var(--tox-private-pad-lg, 24px)',
+                    y: 'var(--tox-private-pad-lg, 24px)'
+                },
+                origin: 'top-right',
+                allowedOverflow: { horizontal: 0.8, vertical: 0 },
+                handleSelector: '[data-mce-floating-sidebar-handle]',
+                // TODO: TINYMCE-15379
+                declaredSize: {
+                    width: 'var(--tox-private-floating-sidebar-width)',
+                    height: 'var(--tox-private-floating-sidebar-height)'
+                },
+                onDragStart: () => fireSidebarDragStart(eventDispatcher),
+                onDragEnd: () => fireSidebarDragEnd(eventDispatcher)
+            })
+        ])
+    });
+    const setup$5 = (sink, eventDispatcher) => {
+        const floatingSidebar = build$1(renderSidebar(eventDispatcher));
+        attach(sink, floatingSidebar);
+        return floatingSidebar;
+    };
+
+    const createStaticSidebarStrategy = (outerContainer) => ({
+        setSidebar: (panelConfigs, showSidebar, sizeConstraints, eventDispatcher) => {
+            OuterContainer.setSidebar(outerContainer, panelConfigs, showSidebar, sizeConstraints, eventDispatcher);
+        },
+        toggleSidebar: (name) => {
+            OuterContainer.toggleSidebar(outerContainer, name);
+        },
+        whichSidebar: () => OuterContainer.whichSidebar(outerContainer)
+    });
+    const createFloatingSidebarStrategy = (floatingSidebar) => ({
+        setSidebar: (panelConfigs, showSidebar) => {
+            setSidebar(floatingSidebar, panelConfigs, showSidebar);
+        },
+        toggleSidebar: (name) => {
+            toggleSidebar(floatingSidebar, name);
+        },
+        whichSidebar: () => whichSidebar(floatingSidebar).getOrNull()
+    });
+    const createNoopSidebarStrategy = () => ({
+        setSidebar: noop,
+        toggleSidebar: noop,
+        whichSidebar: constant$1(null)
+    });
+
+    const setup$4 = (editor) => {
+        const { sidebars } = editor.ui.registry.getAll();
+        each$1(keys(sidebars), (name) => {
+            const spec = sidebars[name];
+            const isActive = () => editor.queryCommandValue('ToggleSidebar') === name;
+            editor.ui.registry.addToggleButton(name, {
+                icon: spec.icon,
+                tooltip: spec.tooltip,
+                onAction: (buttonApi) => {
+                    editor.execCommand('ToggleSidebar', false, name, { skip_focus: true });
+                    buttonApi.setActive(isActive());
+                },
+                onSetup: (buttonApi) => {
+                    buttonApi.setActive(isActive());
+                    const handleToggle = () => buttonApi.setActive(isActive());
+                    editor.on('ToggleSidebar', handleToggle);
+                    return () => {
+                        editor.off('ToggleSidebar', handleToggle);
+                    };
+                },
+                context: 'any'
+            });
+        });
     };
 
     var Logo = "<svg height=\"16\" viewBox=\"0 0 80 16\" width=\"80\" xmlns=\"http://www.w3.org/2000/svg\"><g opacity=\".8\"><path d=\"m80 3.537v-2.202h-7.976v11.585h7.976v-2.25h-5.474v-2.621h4.812v-2.069h-4.812v-2.443zm-10.647 6.929c-.493.217-1.13.337-1.864.337s-1.276-.156-1.805-.47a3.732 3.732 0 0 1 -1.3-1.298c-.324-.554-.48-1.191-.48-1.877s.156-1.335.48-1.877a3.635 3.635 0 0 1 1.3-1.299 3.466 3.466 0 0 1 1.805-.481c.65 0 .914.06 1.263.18.36.12.698.277.986.47.289.192.578.384.842.6l.12.085v-2.586l-.023-.024c-.385-.35-.855-.614-1.384-.818-.53-.205-1.155-.313-1.877-.313-.721 0-1.6.144-2.333.445a5.773 5.773 0 0 0 -1.937 1.251 5.929 5.929 0 0 0 -1.324 1.9c-.324.735-.48 1.565-.48 2.455s.156 1.72.48 2.454c.325.734.758 1.383 1.324 1.913.553.53 1.215.938 1.937 1.25a6.286 6.286 0 0 0 2.333.434c.819 0 1.384-.108 1.961-.313.59-.216 1.083-.505 1.468-.866l.024-.024v-2.49l-.12.096c-.41.337-.878.626-1.396.866zm-14.869-4.15-4.8-5.04-.024-.025h-.902v11.67h2.502v-6.847l2.827 3.08.385.409.397-.41 2.791-3.067v6.845h2.502v-11.679h-.902l-4.788 5.052z\"/><path clip-rule=\"evenodd\" d=\"m15.543 5.137c0-3.032-2.466-5.113-4.957-5.137-.36 0-.745.024-1.094.096-.157.024-3.85.758-3.85.758-3.032.602-4.62 2.466-4.704 4.788-.024.89-.024 4.27-.024 4.27.036 3.165 2.406 5.138 5.017 5.126.337 0 1.119-.109 1.287-.145.144-.024.385-.084.746-.144.661-.12 1.684-.325 3.067-.602 2.37-.409 4.103-2.009 4.44-4.33.156-1.023.084-4.692.084-4.692zm-3.213 3.308-2.346.457v2.31l-5.859 1.143v-5.75l2.346-.458v3.441l3.513-.686v-3.44l-3.513.685v-2.297l5.859-1.143v5.75zm20.09-3.296-.083-1.023h-2.13v8.794h2.346v-4.884c0-1.107.95-1.985 2.057-1.997 1.095 0 1.901.89 1.901 1.997v4.884h2.346v-5.245c-.012-2.105-1.588-3.777-3.67-3.765a3.764 3.764 0 0 0 -2.778 1.25l.012-.011zm-6.014-4.102 2.346-.458v2.298l-2.346.457z\" fill-rule=\"evenodd\"/><path d=\"m28.752 4.126h-2.346v8.794h2.346z\"/><path clip-rule=\"evenodd\" d=\"m43.777 15.483 4.043-11.357h-2.418l-1.54 4.355-.445 1.324-.36-1.324-1.54-4.355h-2.418l3.151 8.794-1.083 3.08zm-21.028-5.51c0 .722.541 1.034.878 1.034s.638-.048.95-.144l.518 1.708c-.217.145-.879.518-2.13.518a2.565 2.565 0 0 1 -2.562-2.587c-.024-1.082-.024-2.49 0-4.21h-1.54v-2.142h1.54v-1.912l2.346-.458v2.37h2.201v2.142h-2.2v3.693-.012z\" fill-rule=\"evenodd\"/></g></svg>\n";
@@ -34391,7 +35165,8 @@
                 backstage: backstages.popup
             });
             const partViewWrapper = OuterContainer.parts.viewWrapper({
-                backstage: backstages.popup
+                backstage: backstages.popup,
+                editor
             });
             const statusbar = useStatusBar(editor) && !isInline ? Optional.some(renderStatusbar(editor, backstages.popup.shared.providers)) : Optional.none();
             // We need the statusbar to be separate to everything else so resizing works properly
@@ -34495,6 +35270,22 @@
                 }
             });
         };
+        const setupSidebarStrategy = (uiRefs) => {
+            if (isInline) {
+                return createNoopSidebarStrategy();
+            }
+            const sidebarType = getSidebarType(editor);
+            if (sidebarType === SIDEBAR_TYPE.static) {
+                return createStaticSidebarStrategy(uiRefs.mainUi.outerContainer);
+            }
+            else if (sidebarType === SIDEBAR_TYPE.floating) {
+                const floatingSidebar = setup$5(uiRefs.dialogUi.sink, editor);
+                return createFloatingSidebarStrategy(floatingSidebar);
+            }
+            else {
+                return createNoopSidebarStrategy();
+            }
+        };
         const renderUIWithRefs = (uiRefs) => {
             const { mainUi, popupUi, uiMotherships } = uiRefs;
             map$1(getToolbarGroups(editor), (toolbarGroupButtonConfig, name) => {
@@ -34514,21 +35305,22 @@
                 views
             };
             setupShortcutsAndCommands(mainUi.outerContainer);
-            setup$b(editor, mainUi.mothership, uiMotherships);
+            setup$d(editor, mainUi.mothership, uiMotherships);
             // This backstage needs to kept in sync with the one passed to the Header part.
             header.setup(editor, backstages.popup.shared, lazyHeader);
             // This backstage is probably needed for just the bespoke dropdowns
-            setup$6(editor, backstages.popup);
-            setup$5(editor, backstages.popup.shared.getSink, backstages.popup);
-            setup$8(editor);
-            setup$7(editor, lazyThrobber, backstages.popup.shared);
+            setup$8(editor, backstages.popup);
+            setup$7(editor, backstages.popup.shared.getSink, backstages.popup);
+            setup$4(editor);
+            setup$a(editor, lazyThrobber, backstages.popup.shared);
             register$a(editor, contextToolbars, popupUi.sink, { backstage: backstages.popup });
-            setup$4(editor, popupUi.sink);
+            setup$6(editor, popupUi.sink);
+            const sidebarStrategy = setupSidebarStrategy(uiRefs);
             const elm = editor.getElement();
             const height = setEditorSize(mainUi.outerContainer);
             const args = { targetNode: elm, height };
             // The only components that use backstages.dialog currently are the Modal dialogs.
-            return mode.render(editor, uiRefs, rawUiConfig, backstages.popup, args);
+            return mode.render(editor, uiRefs, rawUiConfig, backstages.popup, sidebarStrategy, args);
         };
         const reuseDialogUiForPopuUi = (dialogUi) => {
             lazyPopupMothership.set(dialogUi.mothership);
@@ -34681,7 +35473,7 @@
     };
     const updateTabviewHeight = (dialogBody, tabview, maxTabHeight) => {
         ancestor$1(dialogBody, '[role="dialog"]').each((dialog) => {
-            descendant(dialog, '[role="tablist"]').each((tablist) => {
+            descendant$1(dialog, '[role="tablist"]').each((tablist) => {
                 maxTabHeight.get().map((height) => {
                     // Set the tab view height to 0, so we can calculate the max tabview height, without worrying about overflows
                     set$7(tabview, 'height', '0');
@@ -34693,7 +35485,7 @@
             });
         });
     };
-    const getTabview = (dialog) => descendant(dialog, '[role="tabpanel"]');
+    const getTabview = (dialog) => descendant$1(dialog, '[role="tabpanel"]');
     const smartMode = (allTabs) => {
         const maxTabHeight = value$2();
         const extraEvents = [
@@ -35249,7 +36041,7 @@
     const getEventExtras = (lazyDialog, providers, extra) => ({
         onClose: () => extra.closeWindow(),
         onBlock: (blockEvent) => {
-            const headerHeight = descendant(lazyDialog().element, '.tox-dialog__header').map((header) => get$d(header));
+            const headerHeight = descendant$1(lazyDialog().element, '.tox-dialog__header').map((header) => get$d(header));
             ModalDialog.setBusy(lazyDialog(), (_comp, bs) => getBusySpec(blockEvent.message, bs, providers, headerHeight));
         },
         onUnblock: () => {
@@ -35912,7 +36704,7 @@
                     [bodySendMessageChannel]: {
                         onReceive: (comp, data) => {
                             // Send the message to the iframe via postMessage
-                            descendant(comp.element, 'iframe').each((iframeEle) => {
+                            descendant$1(comp.element, 'iframe').each((iframeEle) => {
                                 const iframeWin = iframeEle.dom.contentWindow;
                                 if (isNonNullable(iframeWin)) {
                                     iframeWin.postMessage(data, iframeDomain);
@@ -36391,7 +37183,7 @@
             // The NotificationManager uses the popup mothership (and sink)
             const getNotificationManagerImpl = () => NotificationManagerImpl(editor, { backstage: popups.backstage }, popups.getMothership(), notificationRegion);
             const getPromotionElement = () => {
-                return descendant(SugarElement.fromDom(editor.getContainer()), '.tox-promotion').map((promotion) => promotion.dom).getOrNull();
+                return descendant$1(SugarElement.fromDom(editor.getContainer()), '.tox-promotion').map((promotion) => promotion.dom).getOrNull();
             };
             const getSinkElement = (type) => type === 'dialog' ? dialogs.getMothership().element.dom : popups.getMothership().element.dom;
             return {
